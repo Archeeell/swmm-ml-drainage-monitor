@@ -1,0 +1,84 @@
+# ROADMAP.md
+
+Checklist per milestone. Tick items when done (and update `docs/STATUS.md`). One short branch per task; IDs are used in branch names (`feat/m1-01-map`). A task is done only when the quality gates in `AGENTS.md` pass.
+
+Today is the start: **2026-12-07**. Deadline: **2026-12-21**. Feature freeze: **2026-12-18**.
+
+## External dependencies
+
+| Dependency | Owner | Due | Fallback until then |
+|---|---|---|---|
+| Firebase project (Spark), Firestore enabled, web app registered | Developer | 2026-12-08 | `VITE_DATA_SOURCE=mock` |
+| First 5 real points + parameter value ranges | Civil | 2026-12-12 | Dummy points, flagged as demo |
+| First (rough) model file | Electrical | 2026-12-15 | `StubPredictor`, flagged `is_stub` |
+| Final model file | Electrical | 2026-12-19 | First model; swap is data-only |
+| Figma Make design (frames listed in `DESIGN.md`) | Developer | as soon as ready | shadcn defaults + provisional tokens |
+| Confirmed parameters / output / thresholds | Civil + Electrical | unknown | Provisional schema and thresholds |
+
+## M0 - Foundation (Dec 7-8)
+
+- [ ] M0-01 Place root docs in the repo, first commit on `main`.
+- [ ] M0-02 Scaffold `web/` (Vite, React, TypeScript strict, Tailwind v4, shadcn/ui, ESLint, Prettier, Vitest) with scripts: dev, lint, typecheck, build, test.
+- [ ] M0-03 Scaffold `backend/` (`core/`, `api/`, `worker/`, requirements, ruff, pytest), `StubPredictor`, `GET /health`.
+- [ ] M0-04 i18n skeleton: react-i18next, browser detection, fallback `id`, ID/EN toggle with persistence, `Intl` helpers, `en.json` and `id.json`.
+- [ ] M0-05 `DataSource` interface, zod schemas, and `mockDataSource` with dummy points around Denpasar (flagged as demo).
+- [ ] M0-06 CI workflow: web gates and backend gates on push and pull request.
+- [ ] M0-07 Figma MCP smoke test: read one frame, record the result in `docs/STATUS.md`. (Needs a Figma Make frame link from the user.)
+- [ ] M0-08 (User) Create the Firebase project; put public web config in `web/.env.local`.
+- [ ] M0-09 (User) Review and approve `docs/API-CONTRACT.md`, `docs/DATA-MODEL.md`, `shared/params.schema.json`.
+
+## M1 - Map and detail (Dec 9-10)
+
+- [ ] M1-01 F1: Leaflet map, OSM tiles with attribution, centered on Denpasar, restricted to Bali, status markers (shape + color), legend.
+- [ ] M1-02 Status mapping utility with Vitest tests (`lib/status.ts`).
+- [ ] M1-03 F2: point detail panel (side panel desktop, bottom sheet mobile), parameter list from the schema, demo and stale badges.
+- [ ] M1-04 Loading, empty, and error states for map and panel.
+- [ ] M1-05 Apply Figma frames if ready: tokens in `web/src/styles/tokens.css`, update `DESIGN.md` (section 9).
+- [ ] M1-06 Language toggle in header; verify there are no hardcoded strings.
+
+## M2 - History and backend (Dec 11-13)
+
+- [ ] M2-01 F3: history chart (Recharts), threshold lines, 24 h / 7 d range, WITA axis, empty state.
+- [ ] M2-02 `core`: parameter schema loader and pydantic validation from `shared/params.schema.json`; thresholds to status; `Predictor` interface.
+- [ ] M2-03 Open-Meteo client (per-point current rainfall) with retry and fixture-based tests.
+- [ ] M2-04 Worker: for each active point predict, write `latest` and a reading, update `meta/system`.
+- [ ] M2-05 Firestore rules (client read-only), indexes, `firebase.json`; deploy rules.
+- [ ] M2-06 `backend/scripts/seed_points.py` from `data/points.json` (Civil data due Dec 12); fall back to dummy seed flagged as demo.
+- [ ] M2-07 `firebaseDataSource` with `onSnapshot`; switch by `VITE_DATA_SOURCE`; keep `mock`.
+- [ ] M2-08 FastAPI skeleton: `GET /health`, `GET /meta`, `GET /points`, CORS.
+
+## M3 - What-if (Dec 13-15)
+
+- [ ] M3-01 `POST /predict` with `out_of_range` flag, plus tests.
+- [ ] M3-02 F4: slider bounded to the training range, debounced calls, map overlay, simulation banner, reset. Nothing is written.
+- [ ] M3-03 `ModelPredictor` (joblib/xgboost) behind `MODEL_KIND`; load once; contract test using the first model (due Dec 15).
+- [ ] M3-04 Cold-start UX: "server waking up" banner, automatic retry with backoff.
+
+## M4 - Add point (Dec 15-17)
+
+- [ ] M4-01 `POST /points`: passcode (constant-time compare), rate limit, point cap, Bali bounds, range validation, immediate first reading.
+- [ ] M4-02 F5: map click for coordinates, schema-generated form (react-hook-form + zod), passcode field, field-level errors in both languages, success selects the new pin.
+- [ ] M4-03 Tests: schema-to-validation and form generation.
+
+## M5 - Release and freeze (Dec 17-18)
+
+- [ ] M5-01 Deploy the frontend to Firebase Hosting.
+- [ ] M5-02 Deploy FastAPI to a free Docker host (decide Render vs Hugging Face Spaces by current free-tier policy).
+- [ ] M5-03 Hourly worker workflow in GitHub Actions with secrets; check run time stays short.
+- [ ] M5-04 Responsive pass (375, 768, 1280) and accessibility pass (keyboard, contrast, labels).
+- [ ] M5-05 Full ID/EN pass on every screen.
+- [ ] M5-06 **Freeze Dec 18**: tag `v1.0-freeze`. After this: bug fixes and the model swap only.
+
+## Report window (Dec 19-20), spare day (Dec 21)
+
+- [ ] R-01 Dec 19: drop in the final model (replace artifact, bump model version, rerun seed/worker). No code change expected.
+- [ ] R-02 Take screenshots after R-01, in both languages.
+- [ ] R-03 Verify no stub/demo data is visible anywhere (`is_stub` false for all points, no demo badge).
+- [ ] R-04 Dec 21 is a spare day for submission problems only.
+
+## Cut order if behind schedule
+
+1. F5: replace map click with manual latitude/longitude inputs.
+2. F3: drop the 7-day range, keep 24 h.
+3. Visual polish beyond Figma essentials.
+Never cut: i18n (ID/EN), demo-data badges, the two quality gates (lint/typecheck/build).
