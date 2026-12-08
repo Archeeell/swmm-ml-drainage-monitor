@@ -1,0 +1,9 @@
+{
+  "provisional": true,
+  "note": "PLACEHOLDER values. Civil must define the real Safe/Warning/Flood limits.",
+  "metric": "overflow_rate_m3s",
+  "unit": "m3/s",
+  "warning_from": 0.001,
+  "flood_from": 0.05,
+  "rule": "rate < warning_from => safe; warning_from <= rate < flood_from => warning; rate >= flood_from => flood; no reading => unknown"
+}
