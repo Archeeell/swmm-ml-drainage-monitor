@@ -25,7 +25,7 @@ Base path: `/api/v1`. JSON only. Times are ISO 8601 UTC. Status values: `safe | 
 
 ## GET /health
 
-Liveness only.
+Liveness only (`GET /api/v1/health`, also exposed as a root alias at `GET /health` outside `/api/v1` for container/host health checks).
 
 ```json
 { "status": "ok" }

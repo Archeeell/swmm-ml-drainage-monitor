@@ -66,7 +66,7 @@ Frontend:
 - Do not add a dependency without asking the user. Prefer what is already in the stack (`ARCHITECTURE.md`).
 
 Backend:
-- Python 3.11+, FastAPI, pydantic v2, type hints everywhere, `ruff` clean.
+- Python 3.12 (pinned), FastAPI, pydantic v2, type hints everywhere, `ruff` clean.
 - Business logic lives in `backend/core/` (predictor, parameter validation, status thresholds). `api/` and `worker/` stay thin and both use `core/`.
 - Parameter validation is generated from `shared/params.schema.json`. Never hardcode parameter names or ranges.
 - Status thresholds live only in `backend/core/config/thresholds.json`. The frontend receives status codes (`safe` | `warning` | `flood` | `unknown`), never display text.
