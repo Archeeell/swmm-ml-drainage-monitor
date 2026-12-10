@@ -19,7 +19,7 @@ Today is the start: **2026-12-07**. Deadline: **2026-12-21**. Feature freeze: **
 
 - [ ] M0-01 Place root docs in the repo, first commit on `main`.
 - [ ] M0-02 Scaffold `web/` (Vite, React, TypeScript strict, Tailwind v4, shadcn/ui, ESLint, Prettier, Vitest) with scripts: dev, lint, typecheck, build, test.
-- [ ] M0-03 Scaffold `backend/` (`core/`, `api/`, `worker/`, requirements, ruff, pytest), `StubPredictor`, `GET /health`.
+- [x] M0-03 Scaffold `backend/` (`core/`, `api/`, `worker/`, requirements, ruff, pytest), `StubPredictor`, `GET /health`.
 - [ ] M0-04 i18n skeleton: react-i18next, browser detection, fallback `id`, ID/EN toggle with persistence, `Intl` helpers, `en.json` and `id.json`.
 - [ ] M0-05 `DataSource` interface, zod schemas, and `mockDataSource` with dummy points around Denpasar (flagged as demo).
 - [ ] M0-06 CI workflow: web gates and backend gates on push and pull request.
