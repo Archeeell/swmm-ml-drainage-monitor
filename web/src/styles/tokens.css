@@ -1,0 +1,26 @@
+/* PROVISIONAL design tokens from DESIGN.md (section 3). Update during design sync. */
+@theme {
+  /* Neutrals */
+  --color-bg: #f8fafc;
+  --color-surface: #ffffff;
+  --color-border: #e2e8f0;
+  --color-text: #0f172a;
+  --color-text-muted: #475569;
+
+  /* Brand / action */
+  --color-primary: #0369a1;
+  --color-primary-foreground: #ffffff;
+
+  /* Status (each >= 4.5:1 against white) */
+  --color-status-safe: #15803d;
+  --color-status-warning: #b45309;
+  --color-status-flood: #b91c1c;
+  --color-status-unknown: #4b5563;
+
+  /* Simulation mode accent */
+  --color-sim: #6d28d9;
+
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+}
