@@ -13,16 +13,17 @@ M0 - Foundation (in progress)
 - Firebase enabled on project `gen-lang-client-0547563139` (display name "swmm-ml-drainage-monitor", No Organization) via the Console; `projects:addfirebase` is blocked with 403 for this account.
 - `firebase.json`, `.firebaserc`, `firestore.rules`, `firestore.indexes.json` created at repo root. Firestore `(default)` created in `asia-southeast2` with read-only rules deployed. Hosting target `web/dist` with SPA rewrite.
 - Web app "Drainage Overflow Monitor Web" registered; SDK config written to git-ignored `web/.env.local`.
-- **M0-02** (branch `feat/m0-02-scaffold-web`, pending merge to `main`): scaffolded `web/` with Vite, React, TypeScript strict, Tailwind CSS v4 + provisional tokens (`web/src/styles/tokens.css`), shadcn/ui (`components.json`, `Button`), ESLint, Prettier, Vitest, and directory skeleton (`app/`, `features/`, `data/`, `locales/`, `lib/`, `styles/`).
-- **M0-03** (branch `feat/m0-03-scaffold-backend`, merged into `chore/backend-python-312`, pending merge to `main`): scaffolded `backend/` with `core/` (`Predictor`, `StubPredictor` with `is_stub=True`), `api/` (`GET /api/v1/health`, `GET /health`, CORS), `worker/` skeleton, `requirements.txt`, `pyproject.toml` (ruff + pytest), and unit/API tests.
-- **Chore** (branch `chore/backend-python-312`, pending merge to `main`): pinned backend to Python 3.12 (`backend/.python-version`, `backend/pyproject.toml`, `AGENTS.md`, `backend/.venv` recreated on Python 3.12.10), added ML package pinning TODO in `backend/requirements.txt`, and documented root alias `GET /health` in `docs/API-CONTRACT.md`.
+- **M0-02** (`feat/m0-02-scaffold-web`, merged to `main` at `a15f988`): scaffolded `web/` with Vite, React, TypeScript strict, Tailwind CSS v4 + provisional tokens (`web/src/styles/tokens.css`), shadcn/ui (`components.json`, `Button`), ESLint, Prettier, Vitest, and directory skeleton (`app/`, `features/`, `data/`, `locales/`, `lib/`, `styles/`). Verified on `main`: `npm install`, `lint`, `typecheck`, `build`, `test` (2/2) pass. (`npm run format:check` flags CRLF line endings on Windows checkout.)
+- **M0-03** (`feat/m0-03-scaffold-backend` + `chore/backend-python-312`, merged to `main` at `34152ae`): scaffolded `backend/` with `core/` (`Predictor`, `StubPredictor` with `is_stub=True`), `api/` (`GET /api/v1/health`, `GET /health`, CORS), `worker/` skeleton, `requirements.txt`, `pyproject.toml` (ruff + pytest), unit/API tests, and pinned Python 3.12 (`backend/.python-version`, `backend/pyproject.toml`, `AGENTS.md`). Verified on `main`: `.venv` Python 3.12.10, `ruff check .` passed, `pytest` 6/6 passed.
+- **M0-07** (branch `docs/m0-07-figma-smoke-test`, pending merge to `main`): ran Figma MCP smoke test on Make file `9w0zCpg74atEFJ2sab7DYe` (`nodeId: "0:1"`). `create_session`, `get_design_context` (58 `file://figma/make/source/9w0zCpg74atEFJ2sab7DYe/...` resource URIs), and `read_mcp_resource` succeeded; verified all 9 frame groups in `src/design-states/frames.tsx`, tokens in `src/index.css`, and component mappings in `DESIGN.md` section 2.2 (`get_screenshot`/`get_metadata` are unsupported on Make files, which is expected).
 
 ## In progress
-- Nothing. Branches `feat/m0-02-scaffold-web` and `chore/backend-python-312` (which includes `feat/m0-03-scaffold-backend`) await review and merge to `main`.
+- Nothing. Branch `docs/m0-07-figma-smoke-test` awaits review and merge to `main`.
 
 ## Next
-- Review and merge `feat/m0-02-scaffold-web` and `chore/backend-python-312` to `main`.
-- M0-04 (i18n skeleton), M0-05 (`DataSource` + `mockDataSource`), M0-06 (CI workflow), M0-07 (Figma MCP smoke test).
+- Review and merge `docs/m0-07-figma-smoke-test` to `main`.
+- M0-04 (i18n skeleton), M0-05 (`DataSource` + `mockDataSource`), M0-06 (CI workflow).
+- Resolve Windows CRLF vs Prettier `format:check` (`endOfLine` / `.gitattributes`) when convenient.
 
 ## Blockers and waiting on
 | Item | Owner | Due | State |
@@ -32,7 +33,7 @@ M0 - Foundation (in progress)
 | First model | Electrical | 2026-12-15 | pending |
 | Exact `xgboost` / `scikit-learn` / `joblib` training versions (for `ml/artifacts/model.joblib`) | Electrical | 2026-12-15 | pending |
 | Final model | Electrical | 2026-12-19 | pending |
-| Figma frames + MCP smoke test | Developer | ASAP | pending |
+| Figma frames + MCP smoke test | Developer | ASAP | done - Make file `9w0zCpg74atEFJ2sab7DYe` verified via MCP (M0-07); tokens/components ready to apply in M1-05 |
 
 ## Provisional decisions (do not treat as final)
 - 6 static parameters (list in `shared/params.schema.json`) and their ranges.

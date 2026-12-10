@@ -23,17 +23,17 @@ A Vite + React + TypeScript prototype with: `pages/DashboardPage`, `pages/Design
 
 ### 2.2 Where each screen lives in the Make file
 
-Mapping inferred from file names. Verify it in task M0-07 by reading the files through MCP, then correct this table.
+Verified in task M0-07 by reading the Make file sources (`src/design-states/frames.tsx`, `src/pages/DesignStatesPage.tsx`, and `src/components/*`) through Figma MCP (`get_design_context` on `0:1` + `read_mcp_resource`; `get_screenshot` and `get_metadata` are not supported for Figma Make files). All states are organized into 9 frame groups in `src/design-states/frames.tsx` (`dashboard`, `point-detail-panel`, `history-chart`, `what-if-panel`, `add-point-form`, `loading`, `empty`, `error`, `mobile-variants`).
 
-| Screen / state | Make source (inferred) | Screenshot to save |
+| Screen / state | Make source (verified) | Screenshot to save |
 |---|---|---|
 | Dashboard: header, map, legend, language toggle | `DashboardPage`, `DashboardView`, `DashboardHeader`, `DashboardMap`, `MapLegend`, `MapPin` | `docs/design/dashboard.png` |
 | Point list (extra, not in PRD) | `PointList` | `docs/design/point-list.png` |
 | Point detail + history chart | `PointDetail`, `HistoryChart` | `docs/design/point-detail.png`, `history.png` |
-| What-if simulation + banner | `RainfallSimulation`, `DashboardBanners` | `docs/design/what-if.png` |
-| Add point (dialog, errors) | `AddPointTrigger`, `AddPointDialog` | `docs/design/add-point.png`, `add-point-errors.png` |
-| Loading / empty / error / server waking | `PanelStates`, `Skeleton`, `DesignStatesPage` | `docs/design/state-*.png` |
-| Mobile 375px | `BottomSheet` | `docs/design/dashboard-mobile-375.png` |
+| What-if simulation + banner | `RainfallSimulation` (`RainfallSimulationCard`, `RainfallSimulationControl`), `DashboardBanners` | `docs/design/what-if.png` |
+| Add point (dialog, errors) | `AddPointTrigger` (`AddPointButton`, `AddPointFab`), `AddPointDialog` | `docs/design/add-point.png`, `add-point-errors.png` |
+| Loading / empty / error / server waking | `PanelStates` (`PanelSkeleton`, `EmptyState`, `DataUnavailable`), `DashboardBanners`, `Skeleton`, `DesignStatesPage` | `docs/design/state-*.png` |
+| Mobile 375px | `BottomSheet`, `MapLegendChip`, `RainfallSimulationControl`, `AddPointFab` | `docs/design/dashboard-mobile-375.png` |
 
 The point list is not an MVP feature in `PRD.md`. Build it only if it is cheap, or ask the user.
 
