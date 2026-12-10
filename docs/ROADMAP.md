@@ -17,15 +17,15 @@ Today is the start: **2026-12-07**. Deadline: **2026-12-21**. Feature freeze: **
 
 ## M0 - Foundation (Dec 7-8)
 
-- [ ] M0-01 Place root docs in the repo, first commit on `main`.
+- [x] M0-01 Place root docs in the repo, first commit on `main`.
 - [x] M0-02 Scaffold `web/` (Vite, React, TypeScript strict, Tailwind v4, shadcn/ui, ESLint, Prettier, Vitest) with scripts: dev, lint, typecheck, build, test.
 - [x] M0-03 Scaffold `backend/` (`core/`, `api/`, `worker/`, requirements, ruff, pytest), `StubPredictor`, `GET /health`.
 - [x] M0-04 i18n skeleton: react-i18next, browser detection, fallback `id`, ID/EN toggle with persistence, `Intl` helpers, `en.json` and `id.json`.
 - [x] M0-05 `DataSource` interface, zod schemas, and `mockDataSource` with dummy points around Denpasar (flagged as demo).
 - [x] M0-06 CI workflow: web gates and backend gates on push and pull request.
 - [x] M0-07 Figma MCP smoke test: read one frame, record the result in `docs/STATUS.md`. (Verified Make file `9w0zCpg74atEFJ2sab7DYe` via `get_design_context` + `read_mcp_resource`.)
-- [ ] M0-08 (User) Create the Firebase project; put public web config in `web/.env.local`.
-- [ ] M0-09 (User) Review and approve `docs/API-CONTRACT.md`, `docs/DATA-MODEL.md`, `shared/params.schema.json`.
+- [x] M0-08 (User) Create the Firebase project; put public web config in `web/.env.local`.
+- [x] M0-09 (User) Review and approve `docs/API-CONTRACT.md`, `docs/DATA-MODEL.md`, `shared/params.schema.json`.
 
 ## M1 - Map and detail (Dec 9-10)
 
