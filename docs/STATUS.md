@@ -19,11 +19,14 @@ M0 - Foundation (in progress)
 - **M0-04** (`feat/m0-04-i18n`, merged to `main`): set up `react-i18next` + `i18next-browser-languagedetector` with fallback `id`, `localStorage` persistence (`dom_language`), `<html lang>` synchronization, `en.json` / `id.json` locale dictionaries, `Intl` formatting helpers (`web/src/lib/format.ts`, `web/src/lib/time.ts` in `Asia/Makassar` WITA), and accessible `LanguageToggle` (`web/src/components/LanguageToggle.tsx`). Verified `lint`, `typecheck`, `build`, `test` (4 files / 15 tests), and browser check at 375px & 1280px in ID/EN.
 - **M0-05** (`feat/m0-05-datasource`, merged to `main`): added `DataSource` interface & `DataSourceError` (`web/src/data/DataSource.ts`), Zod schemas generated from `shared/params.schema.json` + API/Firestore contract schemas (`web/src/data/paramsSchema.ts`, `web/src/data/schemas.ts`), `mockDataSource` with 6 Denpasar dummy points flagged `is_demo: true` / `is_stub: true` (`web/src/data/mockDataSource.ts`), and `getDataSource` selector (`web/src/data/index.ts`). Verified `lint`, `typecheck`, `build`, `test` (3 files / 11 tests).
 
+- **M0-06** (branch `chore/m0-06-ci`, pending merge to `main`): added `.github/workflows/ci.yml` running web gates (`npm ci`, `lint`, `typecheck`, `test`, `build` on Node 24) and backend gates (`pip install -r requirements.txt`, `ruff check .`, `pytest` on Python 3.12) on push and pull request. Verified all web and backend checks locally.
+
 ## In progress
-- Nothing.
+- Branch `chore/m0-06-ci` awaits review and merge to `main`.
 
 ## Next
-- M0-06 (CI workflow: web gates and backend gates on push and pull request).
+- Review and merge `chore/m0-06-ci` to `main`.
+- User check: tick `M0-08` (Firebase project + `web/.env.local`) and `M0-09` (approve contracts) when ready, then start M1 (`M1-01` Leaflet map, `M1-02` status mapping utility).
 - Resolve Windows CRLF vs Prettier `format:check` (`endOfLine` / `.gitattributes`) when convenient.
 
 ## Blockers and waiting on
