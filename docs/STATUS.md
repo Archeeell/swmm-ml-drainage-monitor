@@ -15,14 +15,14 @@ M0 - Foundation (in progress)
 - Web app "Drainage Overflow Monitor Web" registered; SDK config written to git-ignored `web/.env.local`.
 - **M0-02** (`feat/m0-02-scaffold-web`, merged to `main` at `a15f988`): scaffolded `web/` with Vite, React, TypeScript strict, Tailwind CSS v4 + provisional tokens (`web/src/styles/tokens.css`), shadcn/ui (`components.json`, `Button`), ESLint, Prettier, Vitest, and directory skeleton (`app/`, `features/`, `data/`, `locales/`, `lib/`, `styles/`). Verified on `main`: `npm install`, `lint`, `typecheck`, `build`, `test` (2/2) pass. (`npm run format:check` flags CRLF line endings on Windows checkout.)
 - **M0-03** (`feat/m0-03-scaffold-backend` + `chore/backend-python-312`, merged to `main` at `34152ae`): scaffolded `backend/` with `core/` (`Predictor`, `StubPredictor` with `is_stub=True`), `api/` (`GET /api/v1/health`, `GET /health`, CORS), `worker/` skeleton, `requirements.txt`, `pyproject.toml` (ruff + pytest), unit/API tests, and pinned Python 3.12 (`backend/.python-version`, `backend/pyproject.toml`, `AGENTS.md`). Verified on `main`: `.venv` Python 3.12.10, `ruff check .` passed, `pytest` 6/6 passed.
-- **M0-07** (branch `docs/m0-07-figma-smoke-test`, pending merge to `main`): ran Figma MCP smoke test on Make file `9w0zCpg74atEFJ2sab7DYe` (`nodeId: "0:1"`). `create_session`, `get_design_context` (58 `file://figma/make/source/9w0zCpg74atEFJ2sab7DYe/...` resource URIs), and `read_mcp_resource` succeeded; verified all 9 frame groups in `src/design-states/frames.tsx`, tokens in `src/index.css`, and component mappings in `DESIGN.md` section 2.2 (`get_screenshot`/`get_metadata` are unsupported on Make files, which is expected).
+- **M0-07** (branch `docs/m0-07-figma-smoke-test`, merged to `main` at `f5d41b3`): ran Figma MCP smoke test on Make file `9w0zCpg74atEFJ2sab7DYe` (`nodeId: "0:1"`). `create_session`, `get_design_context` (58 `file://figma/make/source/9w0zCpg74atEFJ2sab7DYe/...` resource URIs), and `read_mcp_resource` succeeded; verified all 9 frame groups in `src/design-states/frames.tsx`, tokens in `src/index.css`, and component mappings in `DESIGN.md` section 2.2 (`get_screenshot`/`get_metadata` are unsupported on Make files, which is expected).
+- **M0-04** (branch `feat/m0-04-i18n`, pending merge to `main`): set up `react-i18next` + `i18next-browser-languagedetector` with fallback `id`, `localStorage` persistence (`dom_language`), `<html lang>` synchronization, `en.json` / `id.json` locale dictionaries, `Intl` formatting helpers (`web/src/lib/format.ts`, `web/src/lib/time.ts` in `Asia/Makassar` WITA), and accessible `LanguageToggle` (`web/src/components/LanguageToggle.tsx`). Verified `lint`, `typecheck`, `build`, `test` (4 files / 15 tests), and browser check at 375px & 1280px in ID/EN.
 
 ## In progress
-- Nothing. Branch `docs/m0-07-figma-smoke-test` awaits review and merge to `main`.
+- Branch `feat/m0-04-i18n` awaits review and merge to `main`.
 
 ## Next
-- Review and merge `docs/m0-07-figma-smoke-test` to `main`.
-- M0-04 (i18n skeleton), M0-05 (`DataSource` + `mockDataSource`), M0-06 (CI workflow).
+- M0-05 (`DataSource` + `mockDataSource`), M0-06 (CI workflow).
 - Resolve Windows CRLF vs Prettier `format:check` (`endOfLine` / `.gitattributes`) when convenient.
 
 ## Blockers and waiting on

@@ -1,0 +1,56 @@
+{
+  "app": {
+    "title": "Pemantau Luapan Drainase",
+    "subtitle": "Denpasar / Bali — Dasbor Model Pengganti SWMM",
+    "version": "v0.1.0"
+  },
+  "language": {
+    "label": "Bahasa",
+    "id": "ID",
+    "en": "EN",
+    "switchToId": "Ubah bahasa ke Indonesia",
+    "switchToEn": "Ubah bahasa ke Inggris"
+  },
+  "status": {
+    "safe": "Aman",
+    "warning": "Waspada",
+    "flood": "Banjir",
+    "unknown": "Belum ada data"
+  },
+  "badges": {
+    "demoData": "Data demo",
+    "staleData": "Data kedaluwarsa",
+    "simulationMode": "Mode simulasi",
+    "simulated": "Simulasi"
+  },
+  "units": {
+    "rainfall": "mm/h",
+    "overflowRate": "m3/s",
+    "timezone": "WITA"
+  },
+  "common": {
+    "loading": "Memuat...",
+    "error": "Terjadi kesalahan",
+    "empty": "Belum ada data",
+    "retry": "Coba lagi",
+    "reset": "Atur ulang",
+    "close": "Tutup",
+    "submit": "Kirim",
+    "cancel": "Batal"
+  },
+  "errors": {
+    "validation_error": "Periksa kembali nilai yang dimasukkan.",
+    "unauthorized": "Kode akses admin tidak valid.",
+    "rate_limited": "Terlalu banyak permintaan. Tunggu sebentar.",
+    "point_limit_reached": "Jumlah maksimum titik pemantauan sudah tercapai.",
+    "out_of_bounds": "Koordinat harus berada di dalam wilayah Bali.",
+    "out_of_range": "Nilai berada di luar rentang latih model.",
+    "internal_error": "Terjadi kesalahan server. Coba lagi nanti.",
+    "network_error": "Gangguan jaringan. Periksa koneksi Anda.",
+    "parse_error": "Format data yang diterima tidak sesuai."
+  },
+  "scaffold": {
+    "witaPreviewLabel": "Waktu acuan (WITA)",
+    "flowPreviewLabel": "Contoh debit luapan"
+  }
+}

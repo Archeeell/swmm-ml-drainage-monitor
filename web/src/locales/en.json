@@ -1,0 +1,56 @@
+{
+  "app": {
+    "title": "Drainage Overflow Monitor",
+    "subtitle": "Denpasar / Bali — SWMM Surrogate Dashboard",
+    "version": "v0.1.0"
+  },
+  "language": {
+    "label": "Language",
+    "id": "ID",
+    "en": "EN",
+    "switchToId": "Switch language to Indonesian",
+    "switchToEn": "Switch language to English"
+  },
+  "status": {
+    "safe": "Safe",
+    "warning": "Warning",
+    "flood": "Flood",
+    "unknown": "No data"
+  },
+  "badges": {
+    "demoData": "Demo data",
+    "staleData": "Stale data",
+    "simulationMode": "Simulation mode",
+    "simulated": "Simulated"
+  },
+  "units": {
+    "rainfall": "mm/h",
+    "overflowRate": "m3/s",
+    "timezone": "WITA"
+  },
+  "common": {
+    "loading": "Loading...",
+    "error": "Something went wrong",
+    "empty": "No data available",
+    "retry": "Retry",
+    "reset": "Reset",
+    "close": "Close",
+    "submit": "Submit",
+    "cancel": "Cancel"
+  },
+  "errors": {
+    "validation_error": "Please check the entered values.",
+    "unauthorized": "Invalid admin passcode.",
+    "rate_limited": "Too many requests. Please wait a moment.",
+    "point_limit_reached": "Maximum number of monitoring points reached.",
+    "out_of_bounds": "Coordinates must be inside Bali.",
+    "out_of_range": "Value is outside the model training range.",
+    "internal_error": "Server error. Please try again later.",
+    "network_error": "Network error. Please check your connection.",
+    "parse_error": "Received unexpected data format."
+  },
+  "scaffold": {
+    "witaPreviewLabel": "Reference time (WITA)",
+    "flowPreviewLabel": "Sample overflow rate"
+  }
+}
