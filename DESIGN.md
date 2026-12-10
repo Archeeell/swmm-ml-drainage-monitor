@@ -12,22 +12,49 @@ UI rules for agents. Precedence: **Figma frames > this file > shadcn defaults.**
 
 ## 2. Figma workflow
 
-- Design is built in **Figma Make**. Agents read it via the Figma MCP (`get_design_context`, `get_screenshot`) using frame links (Figma links are per frame/selection).
+- Reference file: **Figma Make** "swmm-ml-drainage-monitor": https://www.figma.com/make/9w0zCpg74atEFJ2sab7DYe/swmm-ml-drainage-monitor
+  - File key: `9w0zCpg74atEFJ2sab7DYe`. For Make files, call `get_design_context` with node id `0:1`.
 - The Make file is a **reference for visuals and structure**. Rebuild in `web/` with shadcn, i18n keys, and typed data. Never paste Make code wholesale.
-- Export one PNG per frame into `docs/design/` as a fallback for agents without MCP.
-- One frame per screen and state. Fill in the links below.
+- Precedence: Make design > this file > shadcn defaults.
 
-| Frame | State | Figma link | Exported PNG |
-|---|---|---|---|
-| Dashboard (map + legend) | default | TODO | `docs/design/dashboard.png` |
-| Point detail panel | default | TODO | TODO |
-| History chart | default / no data | TODO | TODO |
-| What-if panel | active simulation | TODO | TODO |
-| Add-point form | default / errors | TODO | TODO |
-| Loading | skeleton | TODO | TODO |
-| Empty | no points | TODO | TODO |
-| Error | server down / waking up | TODO | TODO |
-| Mobile variants | 375px | TODO | TODO |
+### 2.1 What the Make file contains (from its file list)
+
+A Vite + React + TypeScript prototype with: `pages/DashboardPage`, `pages/DesignStatesPage` (a page that renders the screen states side by side), `components/dashboard/*` (header, map view, point list, point detail, history chart, rainfall simulation, add-point dialog/trigger, bottom sheet, banners, panel states), `components/map/*` (canvas, pin, legend, labels, attribution, projection), `components/status/*` (badge, marker, tone), `components/ui/*` (badge, button, dialog, input, label, segmented control, skeleton, slider), `design-states/*`, `domain/*`, `state/*`, `lib/i18n.tsx`, `data/demo-dataset.ts`.
+
+### 2.2 Where each screen lives in the Make file
+
+Mapping inferred from file names. Verify it in task M0-07 by reading the files through MCP, then correct this table.
+
+| Screen / state | Make source (inferred) | Screenshot to save |
+|---|---|---|
+| Dashboard: header, map, legend, language toggle | `DashboardPage`, `DashboardView`, `DashboardHeader`, `DashboardMap`, `MapLegend`, `MapPin` | `docs/design/dashboard.png` |
+| Point list (extra, not in PRD) | `PointList` | `docs/design/point-list.png` |
+| Point detail + history chart | `PointDetail`, `HistoryChart` | `docs/design/point-detail.png`, `history.png` |
+| What-if simulation + banner | `RainfallSimulation`, `DashboardBanners` | `docs/design/what-if.png` |
+| Add point (dialog, errors) | `AddPointTrigger`, `AddPointDialog` | `docs/design/add-point.png`, `add-point-errors.png` |
+| Loading / empty / error / server waking | `PanelStates`, `Skeleton`, `DesignStatesPage` | `docs/design/state-*.png` |
+| Mobile 375px | `BottomSheet` | `docs/design/dashboard-mobile-375.png` |
+
+The point list is not an MVP feature in `PRD.md`. Build it only if it is cheap, or ask the user.
+
+### 2.3 What must NOT be copied from the Make file
+
+The prototype contains its own logic. In production these come from elsewhere:
+
+| Make file | Production source |
+|---|---|
+| `domain/prediction.ts` | Backend `Predictor` (`POST /predict`, Firestore `latest`). Never compute predictions in the browser. |
+| `domain/parameters.ts`, `domain/validation.ts` | `shared/params.schema.json` + zod generated from it; backend validates too. |
+| `domain/status.ts`, `components/status/status-tone.ts` | Status comes from the backend as a code; the frontend only maps code to style (`lib/status.ts`). Thresholds live in `backend/core/config/thresholds.json`. |
+| `data/demo-dataset.ts` | `mockDataSource` (flagged as demo) or Firestore via `firebaseDataSource`. |
+| `state/dashboard-store.tsx`, `selectors.ts` | `DataSource` + the state rules in `ARCHITECTURE.md`. |
+| `lib/i18n.tsx` | react-i18next with `web/src/locales/{en,id}.json`. |
+| `routes.tsx` (router) | No router in MVP (single dashboard). |
+| `design-states/*`, `DesignStatesPage` | Design reference only. Not shipped. |
+
+### 2.4 Map
+
+The Make prototype draws a stylized basemap (`basemap-*`, `land.ts`, `projection.ts`). Production uses Leaflet with OpenStreetMap tiles. Copy the look of pins, legend, selection, and panels; do not reproduce the custom basemap rendering. Keep the tile attribution visible. (Default decision; the user can override.)
 
 ## 3. Design tokens (PROVISIONAL)
 
