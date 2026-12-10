@@ -11,3 +11,6 @@ __pycache__/
 *service-account*.json
 .firebase/
 .DS_Store
+.claude/
+.gemini/
+.opencode/
