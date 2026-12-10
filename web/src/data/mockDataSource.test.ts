@@ -1,0 +1,179 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  BALI_BOUNDS,
+  DataSourceError,
+  RAINFALL_RANGE,
+  createMockDataSource,
+  getDataSource,
+  isWithinBounds,
+  resolveDataSourceKind,
+  type MonitoringPoint,
+  type SystemMeta,
+} from "@/data";
+
+describe("mockDataSource", () => {
+  const fixedNow = () => new Date("2026-12-10T10:00:00Z");
+
+  it("exposes dummy Denpasar points flagged as demo and stub", () => {
+    const ds = createMockDataSource({ now: fixedNow });
+    let received: MonitoringPoint[] = [];
+
+    const unsubscribe = ds.subscribePoints((points) => {
+      received = points;
+    });
+
+    expect(ds.kind).toBe("mock");
+    expect(received.length).toBeGreaterThanOrEqual(5);
+
+    for (const point of received) {
+      expect(point.is_demo).toBe(true);
+      expect(point.name).toContain("[Demo]");
+      expect(isWithinBounds(point.lat, point.lng, BALI_BOUNDS)).toBe(true);
+      if (point.latest) {
+        expect(point.latest.is_stub).toBe(true);
+        expect(point.latest.model_version).toBe("stub-0");
+      }
+    }
+
+    const statuses = new Set(
+      received.map((p) => p.latest?.status ?? "unknown"),
+    );
+    expect(statuses.has("safe")).toBe(true);
+    expect(statuses.has("warning")).toBe(true);
+    expect(statuses.has("flood")).toBe(true);
+    expect(statuses.has("unknown")).toBe(true);
+
+    unsubscribe();
+  });
+
+  it("emits system meta flagged as stub", () => {
+    const ds = createMockDataSource({ now: fixedNow });
+    const received: Array<SystemMeta | null> = [];
+
+    const unsubscribe = ds.subscribeSystemMeta((value) => {
+      received.push(value);
+    });
+
+    const meta = received[0];
+    expect(meta).not.toBeNull();
+    expect(meta?.model.is_stub).toBe(true);
+    expect(meta?.model.kind).toBe("stub");
+    unsubscribe();
+  });
+
+  it("returns 24h and 7d readings and empty array for unknown point", async () => {
+    const ds = createMockDataSource({ now: fixedNow });
+
+    const readings24h = await ds.getReadings("demo-denpasar-01", "24h");
+    const readings7d = await ds.getReadings("demo-denpasar-01", "7d");
+    const unknownReadings = await ds.getReadings("demo-denpasar-06", "24h");
+
+    expect(readings24h.length).toBeGreaterThan(20);
+    expect(readings7d.length).toBeGreaterThan(readings24h.length);
+    expect(readings24h.every((r) => r.is_stub)).toBe(true);
+    expect(unknownReadings).toEqual([]);
+  });
+
+  it("supports what-if predictions without mutating points and handles out_of_range", async () => {
+    const ds = createMockDataSource({ now: fixedNow });
+    let before: MonitoringPoint[] = [];
+    const unsub = ds.subscribePoints((pts) => {
+      before = pts;
+    });
+
+    const inRange = await ds.predictWhatIf(80);
+    expect(inRange.out_of_range).toBe(false);
+    expect(inRange.model.is_stub).toBe(true);
+    expect(inRange.predictions).toHaveLength(before.length);
+
+    const outOfRange = await ds.predictWhatIf(RAINFALL_RANGE.max + 25);
+    expect(outOfRange.out_of_range).toBe(true);
+    expect(outOfRange.predictions).toEqual([]);
+
+    await expect(ds.predictWhatIf(-5)).rejects.toBeInstanceOf(DataSourceError);
+
+    let after: MonitoringPoint[] = [];
+    ds.subscribePoints((pts) => {
+      after = pts;
+    })();
+    expect(after).toEqual(before);
+
+    unsub();
+  });
+
+  it("validates passcode, bounds, params, and point cap when creating a point", async () => {
+    const ds = createMockDataSource({ now: fixedNow });
+    const listener = vi.fn<(points: MonitoringPoint[]) => void>();
+    const unsub = ds.subscribePoints(listener);
+
+    const validInput = {
+      name: "[Demo] Jl. Pulau Kawe - Test",
+      lat: -8.672,
+      lng: 115.209,
+      params: {
+        land_slope: 1.2,
+        catchment_area: 2.5,
+        channel_width: 0.9,
+        channel_roughness: 0.015,
+        channel_depth: 0.9,
+        imperviousness: 70,
+      },
+    };
+
+    await expect(ds.createPoint(validInput, "")).rejects.toMatchObject({
+      code: "unauthorized",
+    });
+    await expect(ds.createPoint(validInput, "wrong")).rejects.toMatchObject({
+      code: "unauthorized",
+    });
+    await expect(
+      ds.createPoint({ ...validInput, lat: -6.2, lng: 106.8 }, "demo"),
+    ).rejects.toMatchObject({
+      code: "out_of_bounds",
+    });
+    await expect(
+      ds.createPoint(
+        {
+          ...validInput,
+          params: { ...validInput.params, imperviousness: 200 },
+        },
+        "demo",
+      ),
+    ).rejects.toMatchObject({
+      code: "validation_error",
+    });
+
+    const created = await ds.createPoint(validInput, "demo");
+    expect(created.point.is_demo).toBe(true);
+    expect(created.point.latest?.is_stub).toBe(true);
+    expect(listener).toHaveBeenCalledTimes(2);
+
+    const readings = await ds.getReadings(created.id, "24h");
+    expect(readings).toHaveLength(1);
+
+    const meta = await ds.getApiMeta();
+    const remainingSlots = meta.max_points - 7;
+    for (let i = 0; i < remainingSlots; i += 1) {
+      await ds.createPoint(
+        { ...validInput, name: `[Demo] Extra ${String(i)}` },
+        "demo",
+      );
+    }
+
+    await expect(
+      ds.createPoint({ ...validInput, name: "[Demo] Over limit" }, "demo"),
+    ).rejects.toMatchObject({
+      code: "point_limit_reached",
+    });
+
+    unsub();
+  });
+
+  it("resolves DataSource kind and guards unimplemented firebase mode", () => {
+    expect(resolveDataSourceKind(undefined)).toBe("mock");
+    expect(resolveDataSourceKind("MOCK")).toBe("mock");
+    expect(resolveDataSourceKind("firebase")).toBe("firebase");
+    expect(getDataSource("mock").kind).toBe("mock");
+    expect(() => getDataSource("firebase")).toThrow(/M2-07/);
+  });
+});
