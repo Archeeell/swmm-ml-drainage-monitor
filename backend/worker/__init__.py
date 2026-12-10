@@ -1,0 +1,1 @@
+"""Hourly prediction worker package."""
