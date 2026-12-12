@@ -21,6 +21,8 @@
   --color-ring: var(--ring);
   --color-subtle: var(--subtle);
   --color-border-strong: var(--border-strong);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-border: var(--primary-border);
   --color-status-safe-soft: var(--status-safe-soft);
   --color-status-safe-border: var(--status-safe-border);
   --color-status-warning-soft: var(--status-warning-soft);
@@ -73,6 +75,16 @@
   --destructive-foreground: var(--color-primary-foreground);
   --input: var(--color-border);
   --ring: var(--color-primary);
+  --primary-soft: color-mix(
+    in srgb,
+    var(--color-primary) 8%,
+    var(--color-surface)
+  );
+  --primary-border: color-mix(
+    in srgb,
+    var(--color-primary) 26%,
+    var(--color-surface)
+  );
 
   --status-safe-soft: color-mix(
     in srgb,
@@ -201,6 +213,25 @@
 
 .leaflet-control-attribution a {
   color: var(--color-primary) !important;
+}
+
+/* Keep Leaflet controls clear of the desktop side panel and mobile bottom sheet */
+@media (min-width: 1024px) {
+  .drainage-map-shell .leaflet-top.leaflet-right {
+    right: 400px;
+  }
+}
+
+@media (max-width: 1023px) {
+  .drainage-map-shell .leaflet-bottom {
+    bottom: var(--map-bottom-inset, 0px);
+    transition: bottom 200ms cubic-bezier(0.2, 0, 0, 1);
+  }
+}
+
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {

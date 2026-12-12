@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatRelativeAge,
   formatWitaDateTime,
   formatWitaTime,
   isStaleTimestamp,
@@ -27,5 +28,12 @@ describe("WITA (Asia/Makassar) time formatting", () => {
 
   it("throws on invalid timestamps", () => {
     expect(() => formatWitaTime("not-a-date", "en")).toThrow(RangeError);
+  });
+
+  it("formats relative age in English and Indonesian", () => {
+    const now = new Date("2026-12-10T10:00:00Z");
+    const fourHoursAgo = "2026-12-10T06:00:00Z";
+    expect(formatRelativeAge(fourHoursAgo, now, "en")).toContain("4 hours ago");
+    expect(formatRelativeAge(fourHoursAgo, now, "id")).toContain("4 jam");
   });
 });
