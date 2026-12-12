@@ -2,7 +2,15 @@
   "app": {
     "title": "Pemantau Luapan Drainase",
     "subtitle": "Denpasar / Bali — Dasbor Model Pengganti SWMM",
-    "version": "v0.1.0"
+    "region": "Denpasar, Bali",
+    "version": "v0.1.0",
+    "demoDataHint": "Nilai contoh, hanya untuk demonstrasi"
+  },
+  "header": {
+    "live": "Langsung",
+    "lastUpdate": "Pembaruan terakhir",
+    "loading": "Memuat data...",
+    "error": "Data tidak tersedia"
   },
   "language": {
     "label": "Bahasa",
@@ -22,6 +30,22 @@
     "staleData": "Data kedaluwarsa",
     "simulationMode": "Mode simulasi",
     "simulated": "Simulasi"
+  },
+  "map": {
+    "label": "Peta titik pantau drainase di Denpasar",
+    "attribution": "© kontributor {{source}}",
+    "attributionLink": "OpenStreetMap",
+    "zoomIn": "Perbesar peta",
+    "zoomOut": "Perkecil peta"
+  },
+  "legend": {
+    "title": "Legenda",
+    "unit": "Laju luapan, m3/s",
+    "show": "Tampilkan legenda",
+    "hide": "Sembunyikan legenda",
+    "rangeSafe": "< {{value}}",
+    "rangeWarning": "{{min}}–{{max}}",
+    "rangeFlood": "≥ {{value}}"
   },
   "units": {
     "rainfall": "mm/h",
@@ -48,9 +72,5 @@
     "internal_error": "Terjadi kesalahan server. Coba lagi nanti.",
     "network_error": "Gangguan jaringan. Periksa koneksi Anda.",
     "parse_error": "Format data yang diterima tidak sesuai."
-  },
-  "scaffold": {
-    "witaPreviewLabel": "Waktu acuan (WITA)",
-    "flowPreviewLabel": "Contoh debit luapan"
   }
 }
