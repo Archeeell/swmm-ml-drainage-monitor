@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   getDataSource,
   type ApiMeta,
+  type DataSource,
   type MonitoringPoint,
 } from "@/data";
 
@@ -12,14 +13,27 @@ export interface MonitoringMapDataState {
   error: Error | null;
   hasDemoData: boolean;
   lastUpdatedAt: string | null;
+  retry: () => void;
 }
 
-export function useMonitoringMapData(): MonitoringMapDataState {
-  const dataSource = useMemo(() => getDataSource("mock"), []);
+export function useMonitoringMapData(
+  providedDataSource?: DataSource,
+): MonitoringMapDataState {
+  const dataSource = useMemo(
+    () => providedDataSource ?? getDataSource(),
+    [providedDataSource],
+  );
   const [points, setPoints] = useState<MonitoringPoint[]>([]);
   const [apiMeta, setApiMeta] = useState<ApiMeta | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
+
+  const retry = useCallback(() => {
+    setIsLoading(true);
+    setError(null);
+    setRetryCount((count) => count + 1);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -47,7 +61,7 @@ export function useMonitoringMapData(): MonitoringMapDataState {
       })
       .catch((err: unknown) => {
         if (active && err instanceof Error) {
-          setError(err);
+          setError((current) => current ?? err);
         }
       });
 
@@ -55,7 +69,7 @@ export function useMonitoringMapData(): MonitoringMapDataState {
       active = false;
       unsubscribe();
     };
-  }, [dataSource]);
+  }, [dataSource, retryCount]);
 
   const hasDemoData = useMemo(() => {
     if (apiMeta?.model.is_stub) return true;
@@ -84,5 +98,6 @@ export function useMonitoringMapData(): MonitoringMapDataState {
     error,
     hasDemoData,
     lastUpdatedAt,
+    retry,
   };
 }

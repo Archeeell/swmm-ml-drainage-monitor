@@ -29,6 +29,7 @@ export interface StatusMeta {
   readonly colorToken: string;
   readonly colorVar: string;
   readonly textClass: string;
+  readonly surfaceClass: string;
   readonly icon: LucideIcon;
 }
 
@@ -40,6 +41,7 @@ export const STATUS_META: Record<StatusCode, StatusMeta> = {
     colorToken: "--color-status-safe",
     colorVar: "var(--color-status-safe)",
     textClass: "text-status-safe",
+    surfaceClass: "border-status-safe-border bg-status-safe-soft",
     icon: CircleCheck,
   },
   warning: {
@@ -49,6 +51,7 @@ export const STATUS_META: Record<StatusCode, StatusMeta> = {
     colorToken: "--color-status-warning",
     colorVar: "var(--color-status-warning)",
     textClass: "text-status-warning",
+    surfaceClass: "border-status-warning-border bg-status-warning-soft",
     icon: TriangleAlert,
   },
   flood: {
@@ -58,6 +61,7 @@ export const STATUS_META: Record<StatusCode, StatusMeta> = {
     colorToken: "--color-status-flood",
     colorVar: "var(--color-status-flood)",
     textClass: "text-status-flood",
+    surfaceClass: "border-status-flood-border bg-status-flood-soft",
     icon: Droplet,
   },
   unknown: {
@@ -67,6 +71,7 @@ export const STATUS_META: Record<StatusCode, StatusMeta> = {
     colorToken: "--color-status-unknown",
     colorVar: "var(--color-status-unknown)",
     textClass: "text-status-unknown",
+    surfaceClass: "border-status-unknown-border bg-status-unknown-soft",
     icon: CircleHelp,
   },
 };

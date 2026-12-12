@@ -28,6 +28,7 @@
   "badges": {
     "demoData": "Demo data",
     "staleData": "Stale data",
+    "staleDataHint": "Last update is older than 3 hours",
     "simulationMode": "Simulation mode",
     "simulated": "Simulated"
   },
@@ -36,7 +37,48 @@
     "attribution": "© {{source}} contributors",
     "attributionLink": "OpenStreetMap",
     "zoomIn": "Zoom in",
-    "zoomOut": "Zoom out"
+    "zoomOut": "Zoom out",
+    "loading": "Loading map...",
+    "emptyTitle": "No monitoring points on the map",
+    "errorTitle": "Map data unavailable",
+    "errorBody": "Could not load monitoring points. Try again."
+  },
+  "point": {
+    "detailsLabel": "Monitoring point details",
+    "backToAll": "All points",
+    "closeDetail": "Close point details",
+    "coordinates": "Coordinates",
+    "predictedRate": "Predicted overflow rate",
+    "rainfall": "Latest rainfall",
+    "lastUpdate": "Last update",
+    "noReadingYet": "No reading yet",
+    "parameters": "Physical parameters",
+    "parametersHint": "Fixed values used by the model",
+    "selectHint": "Select a point on the map",
+    "selectHintBody": "Click any marker on the map to view its status, latest prediction, and physical parameters.",
+    "selectHintMobile": "Tap a marker to view details.",
+    "context": {
+      "safe": "Below the warning limit of {{limit}} m3/s",
+      "warning": "Above the warning limit of {{limit}} m3/s",
+      "flood": "Above the flood limit of {{limit}} m3/s",
+      "unknown": "No prediction for this point yet"
+    }
+  },
+  "states": {
+    "loadingDetails": "Loading point details...",
+    "emptyTitle": "No monitoring points yet",
+    "emptyBody": "Monitoring points will appear here once data is added.",
+    "unavailableTitle": "Data unavailable",
+    "unavailableBody": "Could not load monitoring points. Please try again."
+  },
+  "sheet": {
+    "label": "Point details panel",
+    "resize": "Resize panel",
+    "snaps": {
+      "peek": "collapsed",
+      "half": "half height",
+      "full": "full height"
+    }
   },
   "legend": {
     "title": "Legend",

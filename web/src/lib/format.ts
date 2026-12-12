@@ -42,3 +42,28 @@ export function formatCoordinate(
     maximumFractionDigits: 4,
   });
 }
+
+export function getStepPrecision(step: number): number {
+  if (!Number.isFinite(step) || step <= 0) {
+    return 0;
+  }
+  const str = step.toString();
+  if (str.includes("e-")) {
+    const exp = Number(str.split("e-")[1]);
+    return Number.isFinite(exp) ? Math.min(exp, 6) : 0;
+  }
+  const dotIndex = str.indexOf(".");
+  return dotIndex === -1 ? 0 : Math.min(str.length - dotIndex - 1, 6);
+}
+
+export function formatParamValue(
+  value: number,
+  step: number,
+  language?: string | null,
+): string {
+  const digits = getStepPrecision(step);
+  return formatNumber(value, language, {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+}

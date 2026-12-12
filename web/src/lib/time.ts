@@ -63,3 +63,30 @@ export function isStaleTimestamp(
   const ageMs = now.getTime() - date.getTime();
   return ageMs > staleThresholdHours * 60 * 60 * 1000;
 }
+
+export function formatRelativeAge(
+  input: Date | string | number,
+  now: Date = new Date(),
+  language?: string | null,
+): string {
+  const date = toDate(input);
+  const diffSeconds = Math.round((date.getTime() - now.getTime()) / 1000);
+  const absSeconds = Math.abs(diffSeconds);
+  const rtf = new Intl.RelativeTimeFormat(getIntlLocale(language), {
+    numeric: "auto",
+  });
+
+  if (absSeconds < 60) {
+    return rtf.format(0, "minute");
+  }
+  const diffMinutes = Math.round(diffSeconds / 60);
+  if (Math.abs(diffMinutes) < 60) {
+    return rtf.format(diffMinutes, "minute");
+  }
+  const diffHours = Math.round(diffMinutes / 60);
+  if (Math.abs(diffHours) < 24) {
+    return rtf.format(diffHours, "hour");
+  }
+  const diffDays = Math.round(diffHours / 24);
+  return rtf.format(diffDays, "day");
+}

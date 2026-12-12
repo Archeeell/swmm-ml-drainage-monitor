@@ -28,6 +28,7 @@
   "badges": {
     "demoData": "Data demo",
     "staleData": "Data kedaluwarsa",
+    "staleDataHint": "Pembaruan terakhir lebih dari 3 jam lalu",
     "simulationMode": "Mode simulasi",
     "simulated": "Simulasi"
   },
@@ -36,7 +37,48 @@
     "attribution": "© kontributor {{source}}",
     "attributionLink": "OpenStreetMap",
     "zoomIn": "Perbesar peta",
-    "zoomOut": "Perkecil peta"
+    "zoomOut": "Perkecil peta",
+    "loading": "Memuat peta...",
+    "emptyTitle": "Belum ada titik pantau di peta",
+    "errorTitle": "Data peta tidak tersedia",
+    "errorBody": "Gagal memuat titik pemantauan. Coba lagi."
+  },
+  "point": {
+    "detailsLabel": "Detail titik pantau",
+    "backToAll": "Semua titik",
+    "closeDetail": "Tutup detail titik",
+    "coordinates": "Koordinat",
+    "predictedRate": "Prediksi laju luapan",
+    "rainfall": "Curah hujan terbaru",
+    "lastUpdate": "Pembaruan terakhir",
+    "noReadingYet": "Belum ada pembacaan",
+    "parameters": "Parameter fisik",
+    "parametersHint": "Nilai tetap yang digunakan model",
+    "selectHint": "Pilih titik pada peta",
+    "selectHintBody": "Klik penanda pada peta untuk melihat status, prediksi terbaru, dan parameter fisiknya.",
+    "selectHintMobile": "Ketuk penanda untuk melihat detail.",
+    "context": {
+      "safe": "Di bawah batas waspada {{limit}} m3/s",
+      "warning": "Di atas batas waspada {{limit}} m3/s",
+      "flood": "Di atas batas banjir {{limit}} m3/s",
+      "unknown": "Belum ada prediksi untuk titik ini"
+    }
+  },
+  "states": {
+    "loadingDetails": "Memuat detail titik...",
+    "emptyTitle": "Belum ada titik pantau",
+    "emptyBody": "Titik pantau akan tampil di sini setelah data ditambahkan.",
+    "unavailableTitle": "Data belum tersedia",
+    "unavailableBody": "Gagal memuat titik pemantauan. Silakan coba lagi."
+  },
+  "sheet": {
+    "label": "Panel detail titik",
+    "resize": "Ubah ukuran panel",
+    "snaps": {
+      "peek": "ringkas",
+      "half": "setengah",
+      "full": "penuh"
+    }
   },
   "legend": {
     "title": "Legenda",

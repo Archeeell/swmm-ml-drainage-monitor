@@ -3,8 +3,10 @@ import {
   formatCoordinate,
   formatNumber,
   formatOverflowRate,
+  formatParamValue,
   formatRainfall,
   getIntlLocale,
+  getStepPrecision,
 } from "@/lib/format";
 
 describe("Intl number and unit formatting", () => {
@@ -28,5 +30,17 @@ describe("Intl number and unit formatting", () => {
   it("formats coordinates with 4 decimal places", () => {
     expect(formatCoordinate(-8.65, "id")).toBe("-8,6500");
     expect(formatCoordinate(-8.65, "en")).toBe("-8.6500");
+  });
+
+  it("derives decimal precision from schema step and formats parameter values", () => {
+    expect(getStepPrecision(1)).toBe(0);
+    expect(getStepPrecision(0.1)).toBe(1);
+    expect(getStepPrecision(0.05)).toBe(2);
+    expect(getStepPrecision(0.001)).toBe(3);
+
+    expect(formatParamValue(0.014, 0.001, "en")).toBe("0.014");
+    expect(formatParamValue(0.014, 0.001, "id")).toBe("0,014");
+    expect(formatParamValue(1.2, 0.05, "id")).toBe("1,20");
+    expect(formatParamValue(70, 1, "en")).toBe("70");
   });
 });

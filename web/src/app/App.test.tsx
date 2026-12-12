@@ -1,24 +1,52 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import i18next from "i18next";
 import { I18nextProvider } from "react-i18next";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "@/app/App";
+import {
+  createMockDataSource,
+  type DataSource,
+  type MonitoringPoint,
+} from "@/data";
 import { LANGUAGE_STORAGE_KEY, initI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-function renderApp(initialLang = "id") {
+function renderApp(initialLang = "id", dataSource?: DataSource) {
   window.localStorage.setItem(LANGUAGE_STORAGE_KEY, initialLang);
   const testI18n = initI18n(i18next.createInstance());
   return render(
     <I18nextProvider i18n={testI18n}>
-      <App />
+      <App dataSource={dataSource} />
     </I18nextProvider>,
   );
 }
 
-describe("App dashboard M1-01", () => {
+function setViewportWidth(width: number) {
+  Object.defineProperty(window, "innerWidth", {
+    configurable: true,
+    writable: true,
+    value: width,
+  });
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    writable: true,
+    value: vi.fn((query: string) => ({
+      matches: query === "(min-width: 1024px)" ? width >= 1024 : false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  });
+}
+
+describe("App dashboard M1-01..M1-04", () => {
   beforeEach(() => {
     window.localStorage.clear();
+    setViewportWidth(1280);
   });
 
   it("renders map, demo badge, legend, and toggles language ID <-> EN", async () => {
@@ -43,6 +71,7 @@ describe("App dashboard M1-01", () => {
       screen.getByRole("heading", { name: "Legenda" }),
     ).toBeInTheDocument();
     expect(screen.getByText("OpenStreetMap")).toBeInTheDocument();
+    expect(screen.getByText("Pilih titik pada peta")).toBeInTheDocument();
 
     const enButton = screen.getByRole("button", {
       name: "Ubah bahasa ke Inggris",
@@ -61,11 +90,57 @@ describe("App dashboard M1-01", () => {
       }),
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Legend" })).toBeInTheDocument();
+    expect(screen.getByText("Select a point on the map")).toBeInTheDocument();
     expect(screen.getAllByText("Demo data").length).toBeGreaterThan(0);
   });
 
-  it("renders all 6 mock monitoring point markers with accessible labels", async () => {
+  it("opens point detail in desktop side panel on marker click, shows stale/unknown states, and closes", async () => {
     renderApp("en");
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", {
+          name: /Jl\. Hayam Wuruk - Renon, /i,
+        }),
+      ).toBeInTheDocument();
+    });
+
+    const stalePin = screen.getByRole("button", {
+      name: /Jl\. Hayam Wuruk - Renon, /i,
+    });
+    fireEvent.click(stalePin);
+
+    const sidePanel = screen.getByRole("complementary", {
+      name: "Monitoring point details",
+    });
+    expect(sidePanel).toContainElement(
+      screen.getByRole("heading", {
+        name: "[Demo] Jl. Hayam Wuruk - Renon",
+      }),
+    );
+    expect(screen.getByText("Stale data")).toBeInTheDocument();
+    expect(screen.getByText("Land slope")).toBeInTheDocument();
+    expect(
+      screen.getByText("Channel roughness (Manning n)"),
+    ).toBeInTheDocument();
+
+    const sanurPin = screen.getByRole("button", {
+      name: /Jl\. Bypass Ngurah Rai - Sanur, No data/i,
+    });
+    expect(sanurPin).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(sanurPin);
+    expect(sanurPin).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("No reading yet")).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Close point details" }),
+    );
+    expect(screen.getByText("Select a point on the map")).toBeInTheDocument();
+  });
+
+  it("opens point detail in mobile bottom sheet when viewport is 375px", async () => {
+    setViewportWidth(375);
+    renderApp("id");
 
     await waitFor(() => {
       expect(
@@ -75,15 +150,98 @@ describe("App dashboard M1-01", () => {
       ).toBeInTheDocument();
     });
 
-    const sanurPin = screen.getByRole("button", {
-      name: /Jl\. Bypass Ngurah Rai - Sanur, No data/i,
+    const sheet = screen.getByRole("region", { name: "Panel detail titik" });
+    expect(sheet).toHaveAttribute("data-snap", "peek");
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Jl\. Imam Bonjol - Tukad Badung, /i,
+      }),
+    );
+
+    expect(sheet).toHaveAttribute("data-snap", "half");
+    expect(
+      screen.getByRole("heading", {
+        name: "[Demo] Jl. Imam Bonjol - Tukad Badung",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Kemiringan lahan")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Tutup detail titik" }));
+    expect(sheet).toHaveAttribute("data-snap", "peek");
+  });
+
+  it("renders loading, empty, and error states with retry for map and panel", async () => {
+    const baseMock = createMockDataSource();
+
+    // Loading state (subscription never emits immediately)
+    const loadingSource: DataSource = {
+      ...baseMock,
+      subscribePoints: () => () => {},
+      getApiMeta: () => new Promise(() => {}),
+    };
+    const loadingView = renderApp("en", loadingSource);
+    expect(screen.getByText("Loading map...")).toBeInTheDocument();
+    expect(screen.getByText("Loading point details...")).toBeInTheDocument();
+    loadingView.unmount();
+
+    // Empty state (0 points)
+    const emptySource: DataSource = {
+      ...baseMock,
+      subscribePoints: (onData) => {
+        onData([]);
+        return () => {};
+      },
+    };
+    const emptyView = renderApp("id", emptySource);
+    await waitFor(() => {
+      expect(
+        screen.getByText("Belum ada titik pantau di peta"),
+      ).toBeInTheDocument();
+      expect(screen.getByText("Belum ada titik pantau")).toBeInTheDocument();
     });
-    expect(sanurPin).toHaveAttribute("aria-pressed", "false");
-    fireEvent.click(sanurPin);
-    expect(sanurPin).toHaveAttribute("aria-pressed", "true");
+    emptyView.unmount();
+
+    // Error state -> Retry recovers
+    let attempt = 0;
+    const errorThenRecoverSource: DataSource = {
+      ...baseMock,
+      subscribePoints: (onData, onError) => {
+        attempt += 1;
+        if (attempt === 1) {
+          onError?.(new Error("Firestore offline"));
+          return () => {};
+        }
+        return baseMock.subscribePoints(onData, onError);
+      },
+      getApiMeta: vi.fn(() => baseMock.getApiMeta()),
+    };
+
+    renderApp("en", errorThenRecoverSource);
+
+    await waitFor(() => {
+      expect(screen.getByText("Map data unavailable")).toBeInTheDocument();
+      expect(screen.getAllByText("Data unavailable").length).toBeGreaterThan(0);
+    });
+
+    const retryButtons = screen.getAllByRole("button", { name: "Retry" });
+    expect(retryButtons.length).toBe(2);
+    const firstRetry = retryButtons[0];
+    expect(firstRetry).toBeDefined();
+    if (firstRetry) {
+      fireEvent.click(firstRetry);
+    }
+
+    await waitFor(() => {
+      expect(screen.queryByText("Map data unavailable")).not.toBeInTheDocument();
+      expect(screen.getByText("Select a point on the map")).toBeInTheDocument();
+    });
   });
 
   it("merges Tailwind utility classes cleanly", () => {
     expect(cn("px-2 py-1", "px-4")).toBe("py-1 px-4");
   });
 });
+
+// Keep unused type import check clean if MonitoringPoint is needed later
+export type { MonitoringPoint };
