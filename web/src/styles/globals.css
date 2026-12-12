@@ -19,7 +19,34 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-subtle: var(--subtle);
+  --color-border-strong: var(--border-strong);
+  --color-status-safe-soft: var(--status-safe-soft);
+  --color-status-safe-border: var(--status-safe-border);
+  --color-status-warning-soft: var(--status-warning-soft);
+  --color-status-warning-border: var(--status-warning-border);
+  --color-status-flood-soft: var(--status-flood-soft);
+  --color-status-flood-border: var(--status-flood-border);
+  --color-status-unknown-soft: var(--status-unknown-soft);
+  --color-status-unknown-border: var(--status-unknown-border);
+  --color-sim-soft: var(--sim-soft);
+  --color-sim-border: var(--sim-border);
   --radius-sm: calc(var(--radius) * 0.75);
+  --shadow-float:
+    0 12px 32px -12px rgb(15 23 42 / 0.22), 0 2px 6px -2px rgb(15 23 42 / 0.08);
+  --animate-live-pulse: live-pulse 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+@keyframes live-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  75%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
 }
 
 :root {
@@ -30,16 +57,65 @@
   --card-foreground: var(--color-text);
   --popover: var(--color-surface);
   --popover-foreground: var(--color-text);
-  --secondary: color-mix(in srgb, var(--color-bg) 70%, var(--color-border));
+  --subtle: color-mix(in srgb, var(--color-bg) 50%, var(--color-border));
+  --border-strong: color-mix(
+    in srgb,
+    var(--color-border) 70%,
+    var(--color-text-muted)
+  );
+  --secondary: var(--subtle);
   --secondary-foreground: var(--color-text);
-  --muted: color-mix(in srgb, var(--color-bg) 70%, var(--color-border));
+  --muted: var(--subtle);
   --muted-foreground: var(--color-text-muted);
-  --accent: color-mix(in srgb, var(--color-bg) 70%, var(--color-border));
+  --accent: var(--subtle);
   --accent-foreground: var(--color-text);
   --destructive: var(--color-status-flood);
   --destructive-foreground: var(--color-primary-foreground);
   --input: var(--color-border);
   --ring: var(--color-primary);
+
+  --status-safe-soft: color-mix(
+    in srgb,
+    var(--color-status-safe) 8%,
+    var(--color-surface)
+  );
+  --status-safe-border: color-mix(
+    in srgb,
+    var(--color-status-safe) 28%,
+    var(--color-surface)
+  );
+  --status-warning-soft: color-mix(
+    in srgb,
+    var(--color-status-warning) 9%,
+    var(--color-surface)
+  );
+  --status-warning-border: color-mix(
+    in srgb,
+    var(--color-status-warning) 30%,
+    var(--color-surface)
+  );
+  --status-flood-soft: color-mix(
+    in srgb,
+    var(--color-status-flood) 8%,
+    var(--color-surface)
+  );
+  --status-flood-border: color-mix(
+    in srgb,
+    var(--color-status-flood) 28%,
+    var(--color-surface)
+  );
+  --status-unknown-soft: color-mix(
+    in srgb,
+    var(--color-status-unknown) 8%,
+    var(--color-surface)
+  );
+  --status-unknown-border: color-mix(
+    in srgb,
+    var(--color-status-unknown) 26%,
+    var(--color-surface)
+  );
+  --sim-soft: color-mix(in srgb, var(--color-sim) 8%, var(--color-surface));
+  --sim-border: color-mix(in srgb, var(--color-sim) 28%, var(--color-surface));
 }
 
 @layer base {
@@ -47,7 +123,93 @@
     @apply border-border outline-ring/50;
   }
 
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
   body {
     @apply bg-background font-sans text-foreground antialiased;
+  }
+}
+
+/* Leaflet map integration */
+.drainage-marker-icon {
+  background: transparent;
+  border: 0;
+}
+
+.drainage-marker-icon:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+  border-radius: 9999px;
+}
+
+.drainage-marker-icon[data-selected="true"]:focus-visible {
+  outline-offset: 6px;
+}
+
+.drainage-marker-pin {
+  transform: scale(0.78);
+  transition: transform 180ms ease;
+  filter: drop-shadow(0 1px 2px rgb(15 23 42 / 0.35));
+}
+
+.drainage-marker-icon:hover .drainage-marker-pin,
+.drainage-marker-icon:focus-visible .drainage-marker-pin {
+  transform: scale(0.92);
+}
+
+.drainage-marker-icon[data-selected="true"] .drainage-marker-pin {
+  transform: scale(1);
+}
+
+.drainage-marker-icon[data-selected="true"]:hover .drainage-marker-pin,
+.drainage-marker-icon[data-selected="true"]:focus-visible .drainage-marker-pin {
+  transform: scale(1.1);
+}
+
+.drainage-map-tooltip.leaflet-tooltip {
+  border: 1px solid var(--color-text);
+  border-radius: var(--radius-md);
+  background-color: var(--color-text);
+  color: var(--color-primary-foreground);
+  padding: 0.5rem 0.75rem;
+  box-shadow: var(--shadow-float);
+  font-family: var(--font-sans);
+}
+
+.drainage-map-tooltip.leaflet-tooltip-top::before {
+  border-top-color: var(--color-text);
+}
+
+.drainage-map-tooltip.leaflet-tooltip-bottom::before {
+  border-bottom-color: var(--color-text);
+}
+
+.leaflet-control-attribution {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  background-color: color-mix(
+    in srgb,
+    var(--color-surface) 88%,
+    transparent
+  ) !important;
+  color: var(--color-text-muted) !important;
+}
+
+.leaflet-control-attribution a {
+  color: var(--color-primary) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

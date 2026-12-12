@@ -29,8 +29,8 @@ Today is the start: **2026-12-07**. Deadline: **2026-12-21**. Feature freeze: **
 
 ## M1 - Map and detail (Dec 9-10)
 
-- [ ] M1-01 F1: Leaflet map, OSM tiles with attribution, centered on Denpasar, restricted to Bali, status markers (shape + color), legend.
-- [ ] M1-02 Status mapping utility with Vitest tests (`lib/status.ts`).
+- [x] M1-01 F1: Leaflet map, OSM tiles with attribution, centered on Denpasar, restricted to Bali, status markers (shape + color), legend.
+- [x] M1-02 Status mapping utility with Vitest tests (`lib/status.ts`).
 - [ ] M1-03 F2: point detail panel (side panel desktop, bottom sheet mobile), parameter list from the schema, demo and stale badges.
 - [ ] M1-04 Loading, empty, and error states for map and panel.
 - [ ] M1-05 Apply Figma frames if ready: tokens in `web/src/styles/tokens.css`, update `DESIGN.md` (section 9).

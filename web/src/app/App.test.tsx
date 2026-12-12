@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import i18next from "i18next";
 import { I18nextProvider } from "react-i18next";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -16,18 +16,33 @@ function renderApp(initialLang = "id") {
   );
 }
 
-describe("App i18n scaffold", () => {
+describe("App dashboard M1-01", () => {
   beforeEach(() => {
     window.localStorage.clear();
   });
 
-  it("renders Indonesian by default and toggles to English with persistence", () => {
+  it("renders map, demo badge, legend, and toggles language ID <-> EN", async () => {
     renderApp("id");
 
     expect(
       screen.getByRole("heading", { name: "Pemantau Luapan Drainase" }),
     ).toBeInTheDocument();
     expect(document.documentElement.lang).toBe("id");
+
+    expect(
+      screen.getByRole("region", {
+        name: "Peta titik pantau drainase di Denpasar",
+      }),
+    ).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(screen.getAllByText("Data demo").length).toBeGreaterThan(0);
+    });
+
+    expect(
+      screen.getByRole("heading", { name: "Legenda" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("OpenStreetMap")).toBeInTheDocument();
 
     const enButton = screen.getByRole("button", {
       name: "Ubah bahasa ke Inggris",
@@ -39,6 +54,33 @@ describe("App i18n scaffold", () => {
     ).toBeInTheDocument();
     expect(document.documentElement.lang).toBe("en");
     expect(window.localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe("en");
+
+    expect(
+      screen.getByRole("region", {
+        name: "Map of drainage monitoring points in Denpasar",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Legend" })).toBeInTheDocument();
+    expect(screen.getAllByText("Demo data").length).toBeGreaterThan(0);
+  });
+
+  it("renders all 6 mock monitoring point markers with accessible labels", async () => {
+    renderApp("en");
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", {
+          name: /Jl\. Imam Bonjol - Tukad Badung, /i,
+        }),
+      ).toBeInTheDocument();
+    });
+
+    const sanurPin = screen.getByRole("button", {
+      name: /Jl\. Bypass Ngurah Rai - Sanur, No data/i,
+    });
+    expect(sanurPin).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(sanurPin);
+    expect(sanurPin).toHaveAttribute("aria-pressed", "true");
   });
 
   it("merges Tailwind utility classes cleanly", () => {

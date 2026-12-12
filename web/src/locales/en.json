@@ -2,7 +2,15 @@
   "app": {
     "title": "Drainage Overflow Monitor",
     "subtitle": "Denpasar / Bali — SWMM Surrogate Dashboard",
-    "version": "v0.1.0"
+    "region": "Denpasar, Bali",
+    "version": "v0.1.0",
+    "demoDataHint": "Placeholder values for demonstration only"
+  },
+  "header": {
+    "live": "Live",
+    "lastUpdate": "Last update",
+    "loading": "Loading data...",
+    "error": "Data unavailable"
   },
   "language": {
     "label": "Language",
@@ -22,6 +30,22 @@
     "staleData": "Stale data",
     "simulationMode": "Simulation mode",
     "simulated": "Simulated"
+  },
+  "map": {
+    "label": "Map of drainage monitoring points in Denpasar",
+    "attribution": "© {{source}} contributors",
+    "attributionLink": "OpenStreetMap",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out"
+  },
+  "legend": {
+    "title": "Legend",
+    "unit": "Overflow rate, m3/s",
+    "show": "Show legend",
+    "hide": "Hide legend",
+    "rangeSafe": "< {{value}}",
+    "rangeWarning": "{{min}}–{{max}}",
+    "rangeFlood": "≥ {{value}}"
   },
   "units": {
     "rainfall": "mm/h",
@@ -48,9 +72,5 @@
     "internal_error": "Server error. Please try again later.",
     "network_error": "Network error. Please check your connection.",
     "parse_error": "Received unexpected data format."
-  },
-  "scaffold": {
-    "witaPreviewLabel": "Reference time (WITA)",
-    "flowPreviewLabel": "Sample overflow rate"
   }
 }
