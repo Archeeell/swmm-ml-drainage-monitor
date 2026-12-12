@@ -5,7 +5,7 @@ Handoff file between agent sessions. **Overwrite the "Current state" sections at
 Last updated: 2026-12-12 by: antigravity
 
 ## Current milestone
-M1 - Map and detail (in progress: M1-01 & M1-02 complete on `feat/m1-01-map`, ready for review/merge)
+M1 - Map and detail (in progress: M1-01 & M1-02 on `feat/m1-01-map`; M1-03 & M1-04 complete on `feat/m1-03-point-detail`, ready for review/merge)
 
 ## Done
 - Project docs created: AGENTS.md, CLAUDE.md, GEMINI.md, PRD.md, ARCHITECTURE.md, DESIGN.md, docs/ROADMAP.md, docs/STATUS.md, docs/API-CONTRACT.md, docs/DATA-MODEL.md (**M0-01**).
@@ -21,12 +21,13 @@ M1 - Map and detail (in progress: M1-01 & M1-02 complete on `feat/m1-01-map`, re
 - **M0-05** (`feat/m0-05-datasource`, merged to `main` at `92b79d2`): added `DataSource` interface & `DataSourceError` (`web/src/data/DataSource.ts`), Zod schemas generated from `shared/params.schema.json` + API/Firestore contract schemas (`web/src/data/paramsSchema.ts`, `web/src/data/schemas.ts`), `mockDataSource` with 6 Denpasar dummy points flagged `is_demo: true` / `is_stub: true` (`web/src/data/mockDataSource.ts`), and `getDataSource` selector (`web/src/data/index.ts`). Verified `lint`, `typecheck`, `build`, `test` (3 files / 11 tests).
 - **M0-06** (`chore/m0-06-ci`, merged to `main` at `1a9797f`): added `.github/workflows/ci.yml` running web gates (`npm ci`, `lint`, `typecheck`, `test`, `build` on Node 24) and backend gates (`pip install -r requirements.txt`, `ruff check .`, `pytest` on Python 3.12) on push and pull request. Verified all web and backend checks locally.
 - **M1-01** & **M1-02** (branch `feat/m1-01-map`, pending merge to `main`): implemented `web/src/lib/status.ts` + Vitest tests (`web/src/lib/status.test.ts`), `StatusMarker` / `statusMarkerSvg.ts` (distinct SVG shape + color + glyph per status), `Badge` / `StatusBadge` / `DemoDataBadge`, `DashboardHeader` (matching Figma Make frame with WITA live timestamp and demo badge), `DrainageMap` (Leaflet + `react-leaflet`, OSM tiles with attribution, centered on Denpasar, restricted to Bali `maxBounds`), `DrainageMarker` (accessible `aria-label`/`aria-pressed`, hover/focus tooltip, selection ring), and responsive `MapLegend` / `MapLegendChip` reading from `mockDataSource`. Verified `lint`, `typecheck`, `test` (8 files / 35 tests), `build`, and Playwright browser check at 375px & 1280px in ID/EN.
+- **M1-03** & **M1-04** (branch `feat/m1-03-point-detail`, branched off `feat/m1-01-map`, pending review/merge): implemented F2 point detail panel (`PointPanel` rendering floating desktop `SidePanel` on `>= 1024px` and interactive 3-snap `BottomSheet` (`peek`/`half`/`full` with drag, tap, and arrow-key support) on mobile), `PointDetail` (name, localized coordinates, status badge, overflow rate, threshold context, rainfall, WITA update time + relative age, `DemoDataBadge`, and `StaleBadge` when > 3 h old), schema-driven `ParamList` generated from `shared/params.schema.json` (`STATIC_PARAM_SPECS`), `Skeleton` + `PanelSkeleton` / `PanelEmptyState` / `PanelErrorState` / `PanelNoSelection`, map loading/empty/error overlays with retry in `DrainageMap`, `retry` support in `useMonitoringMapData`, responsive Leaflet control/pan offsets, and EN/ID locale parity. Verified `lint`, `typecheck`, `test` (10 files / 46 tests), `build`, and Playwright layout/text-fit check at 375px & 1280px in ID/EN.
 
 ## In progress
-- `feat/m1-01-map` ready for user review and merge to `main`.
+- `feat/m1-01-map` and `feat/m1-03-point-detail` ready for user review and merge to `main`.
 
 ## Next
-- Merge `feat/m1-01-map` to `main` after review, then take **M1-03** (F2 point detail panel: desktop side panel + mobile bottom sheet, schema parameter list, demo/stale badges).
+- Review and merge `feat/m1-01-map` and `feat/m1-03-point-detail` to `main`, then take **M1-05** (apply Figma tokens to `web/src/styles/tokens.css`, update `DESIGN.md` section 9) and **M1-06** (verify zero hardcoded strings).
 - Resolve Windows CRLF vs Prettier `format:check` (`endOfLine` / `.gitattributes`) when convenient.
 
 ## Blockers and waiting on
