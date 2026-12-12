@@ -33,8 +33,8 @@ Today is the start: **2026-12-07**. Deadline: **2026-12-21**. Feature freeze: **
 - [x] M1-02 Status mapping utility with Vitest tests (`lib/status.ts`).
 - [x] M1-03 F2: point detail panel (side panel desktop, bottom sheet mobile), parameter list from the schema, demo and stale badges.
 - [x] M1-04 Loading, empty, and error states for map and panel.
-- [ ] M1-05 Apply Figma frames if ready: tokens in `web/src/styles/tokens.css`, update `DESIGN.md` (section 9).
-- [ ] M1-06 Language toggle in header; verify there are no hardcoded strings.
+- [x] M1-05 Apply Figma frames if ready: tokens in `web/src/styles/tokens.css`, update `DESIGN.md` (section 9).
+- [x] M1-06 Language toggle in header; verify there are no hardcoded strings.
 
 ## M2 - History and backend (Dec 11-13)
 

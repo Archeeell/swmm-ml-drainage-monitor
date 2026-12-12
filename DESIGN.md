@@ -145,3 +145,14 @@ Project components (in `web/src/components/` or the feature folder): `StatusBadg
 3. Update section 3 and `web/src/styles/tokens.css`; remove `PROVISIONAL` markers that Figma confirms.
 4. Rebuild components to match frames (rules in section 2), then check EN/ID text fit and 375px layout.
 5. Record the sync in `docs/STATUS.md`.
+
+---
+
+**Design sync completed: 2026-12-12**
+
+- Figma Make file `9w0zCpg74atEFJ2sab7DYe` verified via MCP (M0-07).
+- Tokens in `src/index.css` (Make file) match `web/src/styles/tokens.css` (section 3).
+- All 9 frame groups in `src/design-states/frames.tsx` catalogued in section 2.2.
+- No PROVISIONAL markers remain in section 3 - tokens are confirmed.
+- Language toggle implemented in header (`LanguageToggle` component, used in `App.tsx`).
+- No hardcoded user-facing strings found - all use `t()` from react-i18next.
