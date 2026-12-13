@@ -1,0 +1,219 @@
+"""Firestore persistence for the hourly worker.
+
+`WorkerStore` is the seam between the worker logic and Firestore. Unit tests
+use an in-memory implementation, so the prediction flow is tested without the
+emulator or network. `FirestoreWorkerStore` is the production adapter; it uses
+the Admin SDK, which bypasses the client security rules.
+
+Every point write is one atomic batch: `points/{id}.latest` and the new
+`points/{id}/readings/{auto}` document are committed together, so the UI never
+sees a latest value without its reading.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from datetime import datetime
+from typing import TYPE_CHECKING, Literal, Protocol
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from backend.core.predictor import ModelInfo
+from backend.core.status import StatusCode
+
+if TYPE_CHECKING:
+    from google.cloud.firestore import Client
+
+POINTS_COLLECTION = "points"
+READINGS_COLLECTION = "readings"
+META_COLLECTION = "meta"
+SYSTEM_DOCUMENT = "system"
+READING_SOURCE_LIVE = "live"
+
+WORKER_STATUSES = ("ok", "partial", "error")
+WorkerStatus = Literal["ok", "partial", "error"]
+
+
+@dataclass(frozen=True)
+class PointRecord:
+    """The subset of `points/{id}` the worker needs."""
+
+    id: str
+    name: str
+    lat: float
+    lng: float
+    params: Mapping[str, float]
+    is_demo: bool
+    is_stub: bool
+
+
+class WorkerStore(Protocol):
+    """Persistence operations used by `run_worker`."""
+
+    def load_active_points(self) -> Sequence[PointRecord]:
+        """Return every point with `is_active: true`."""
+        ...
+
+    def write_prediction(
+        self,
+        point_id: str,
+        *,
+        rainfall_intensity: float,
+        overflow_rate_m3s: float,
+        status: StatusCode,
+        model_version: str,
+        is_stub: bool,
+        observed_at: datetime,
+        updated_at: datetime,
+    ) -> None:
+        """Atomically update `latest` and append one reading."""
+        ...
+
+    def write_system_meta(
+        self,
+        *,
+        last_worker_run: datetime,
+        worker_status: WorkerStatus,
+        model: ModelInfo,
+        params_schema_version: str,
+    ) -> None:
+        """Write `meta/system` for the finished run."""
+        ...
+
+
+class WorkerDataError(ValueError):
+    """A Firestore document does not match the point contract."""
+
+
+class _PointDocument(BaseModel):
+    """Validated structure of a `points/{id}` document (extra fields ignored)."""
+
+    model_config = ConfigDict(extra="ignore", allow_inf_nan=False)
+
+    name: str = Field(min_length=1)
+    lat: float
+    lng: float
+    params: dict[str, float]
+    is_active: bool = True
+    is_demo: bool = False
+    is_stub: bool = False
+
+
+def _format_validation_error(error: ValidationError) -> str:
+    return "; ".join(
+        f"{'.'.join(str(part) for part in issue['loc']) or '(root)'}: {issue['msg']}"
+        for issue in error.errors()
+    )
+
+
+class FirestoreWorkerStore:
+    """Admin SDK implementation of `WorkerStore`."""
+
+    def __init__(self, db: Client) -> None:
+        self._db = db
+
+    def load_active_points(self) -> tuple[PointRecord, ...]:
+        from google.cloud.firestore_v1.base_query import FieldFilter
+
+        documents = (
+            self._db.collection(POINTS_COLLECTION)
+            .where(filter=FieldFilter("is_active", "==", True))
+            .stream()
+        )
+        points: list[PointRecord] = []
+        for document in documents:
+            data = document.to_dict() or {}
+            try:
+                parsed = _PointDocument.model_validate(data)
+            except ValidationError as exc:
+                raise WorkerDataError(
+                    f"{POINTS_COLLECTION}/{document.id}: "
+                    f"{_format_validation_error(exc)}"
+                ) from exc
+            points.append(
+                PointRecord(
+                    id=document.id,
+                    name=parsed.name,
+                    lat=parsed.lat,
+                    lng=parsed.lng,
+                    params=dict(parsed.params),
+                    is_demo=parsed.is_demo,
+                    is_stub=parsed.is_stub,
+                )
+            )
+        return tuple(points)
+
+    def write_prediction(
+        self,
+        point_id: str,
+        *,
+        rainfall_intensity: float,
+        overflow_rate_m3s: float,
+        status: StatusCode,
+        model_version: str,
+        is_stub: bool,
+        observed_at: datetime,
+        updated_at: datetime,
+    ) -> None:
+        point_ref = self._db.collection(POINTS_COLLECTION).document(point_id)
+        reading_ref = point_ref.collection(READINGS_COLLECTION).document()
+
+        latest = {
+            "rainfall_intensity": rainfall_intensity,
+            "overflow_rate_m3s": overflow_rate_m3s,
+            "status": status,
+            "updated_at": updated_at,
+            "model_version": model_version,
+            "is_stub": is_stub,
+        }
+        reading = {
+            "t": observed_at,
+            "rainfall_intensity": rainfall_intensity,
+            "overflow_rate_m3s": overflow_rate_m3s,
+            "status": status,
+            "model_version": model_version,
+            "is_stub": is_stub,
+            "source": READING_SOURCE_LIVE,
+        }
+
+        batch = self._db.batch()
+        batch.update(point_ref, {"latest": latest})
+        batch.set(reading_ref, reading)
+        batch.commit()
+
+    def write_system_meta(
+        self,
+        *,
+        last_worker_run: datetime,
+        worker_status: WorkerStatus,
+        model: ModelInfo,
+        params_schema_version: str,
+    ) -> None:
+        self._db.collection(META_COLLECTION).document(SYSTEM_DOCUMENT).set(
+            {
+                "last_worker_run": last_worker_run,
+                "worker_status": worker_status,
+                "model": {
+                    "kind": model.kind,
+                    "version": model.version,
+                    "is_stub": model.is_stub,
+                },
+                "params_schema_version": params_schema_version,
+            }
+        )
+
+
+__all__ = [
+    "META_COLLECTION",
+    "POINTS_COLLECTION",
+    "READINGS_COLLECTION",
+    "READING_SOURCE_LIVE",
+    "SYSTEM_DOCUMENT",
+    "WORKER_STATUSES",
+    "FirestoreWorkerStore",
+    "PointRecord",
+    "WorkerDataError",
+    "WorkerStatus",
+    "WorkerStore",
+]

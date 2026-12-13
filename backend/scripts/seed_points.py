@@ -212,21 +212,9 @@ def build_point_document(
 
 
 def _get_client(service_account: str | None, project: str | None) -> Client:
-    import firebase_admin
-    from firebase_admin import credentials, firestore
+    from backend.core.firebase import get_firestore_client
 
-    try:
-        app = firebase_admin.get_app()
-    except ValueError:
-        credential = None
-        raw_json = os.getenv("FIREBASE_SERVICE_ACCOUNT_JSON")
-        if raw_json:
-            credential = credentials.Certificate(json.loads(raw_json))
-        elif service_account:
-            credential = credentials.Certificate(service_account)
-        options = {"projectId": project} if project else None
-        app = firebase_admin.initialize_app(credential, options)
-    return firestore.client(app)
+    return get_firestore_client(service_account, project)
 
 
 def _has_points(db: Client) -> bool:
