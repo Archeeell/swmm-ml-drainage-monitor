@@ -49,6 +49,7 @@ The frontend maps the code to label, color, and shape (`DESIGN.md`).
   },
   "is_active": true,
   "is_demo": true,
+  "is_stub": true,
   "created_at": "<Timestamp>",
   "latest": {
     "rainfall_intensity": 12.4,
@@ -63,6 +64,7 @@ The frontend maps the code to label, color, and shape (`DESIGN.md`).
 
 - `params` keys must exactly match `shared/params.schema.json` static keys.
 - `is_demo`: true for dummy points that did not come from Civil data.
+- `is_stub`: true when the point itself is placeholder data (demo seed). Real points seeded from `data/points.json` are `false`; predictions carry their own `latest.is_stub`.
 - `latest` is absent until the first prediction (UI shows `unknown`).
 - Coordinates must lie inside Bali bounds (see API contract).
 
@@ -99,15 +101,27 @@ Query for charts: `orderBy("t", "desc")` with a time range and limit. Needs a si
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
+    match /points/{pointId} {
       allow read: if true;
+      allow write: if false;
+      match /readings/{readingId} {
+        allow read: if true;
+        allow write: if false;
+      }
+    }
+    match /meta/{documentId} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /{document=**} {
+      allow read: if false;
       allow write: if false;
     }
   }
 }
 ```
 
-All writes use the Admin SDK in the backend (worker, `POST /points`).
+All writes use the Admin SDK in the backend (worker, `POST /points`), which bypasses these rules. Deploy with `firebase deploy --only firestore:rules,firestore:indexes`.
 
 ## 6. Expected input from Civil (`data/points.json`)
 
@@ -122,7 +136,7 @@ All writes use the Admin SDK in the backend (worker, `POST /points`).
 ]
 ```
 
-The seed script (`backend/scripts/seed_points.py`) validates each entry against the parameter schema and writes it with `is_demo: false`. Also expected from Civil: value ranges for each parameter and the status thresholds.
+The seed script (`backend/scripts/seed_points.py`) validates each entry against the parameter schema and writes it with `is_demo: false` and `is_stub: false`. If `data/points.json` does not exist, it seeds six Denpasar demo points with `is_demo: true` and `is_stub: true` instead. Run `python -m backend.scripts.seed_points --dry-run` first; `--replace` deletes existing points and readings before reseeding. Also expected from Civil: value ranges for each parameter and the status thresholds.
 
 ## 7. Provisional register
 
