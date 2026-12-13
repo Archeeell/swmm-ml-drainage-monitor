@@ -1,0 +1,7 @@
+{
+  "error": {
+    "type": "unknown",
+    "message": "StatusCode: non 2xx status code (400 GET https://api.open-meteo.com/v1/forecast?latitude=-8.65&longitude=115.216&current=not_a_variable&timezone=UTC)"
+  },
+  "content": []
+}
