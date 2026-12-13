@@ -2,10 +2,10 @@
 
 Handoff file between agent sessions. **Overwrite the "Current state" sections at the end of every session.** Keep it short.
 
-Last updated: 2026-12-12 by: antigravity
+Last updated: 2026-12-13 by: opencode
 
 ## Current milestone
-M1 - Map and detail (done) -> Ready for M2 - History and backend
+M2 - History and backend (in progress). M1 is done.
 
 ## Done
 - Project docs created: AGENTS.md, CLAUDE.md, GEMINI.md, PRD.md, ARCHITECTURE.md, DESIGN.md, docs/ROADMAP.md, docs/STATUS.md, docs/API-CONTRACT.md, docs/DATA-MODEL.md (**M0-01**).
@@ -24,19 +24,30 @@ M1 - Map and detail (done) -> Ready for M2 - History and backend
 - **M1-03** & **M1-04** (branch `feat/m1-03-point-detail`, merged to `main`): implemented F2 point detail panel (`PointPanel` rendering floating desktop `SidePanel` on `>= 1024px` and interactive 3-snap `BottomSheet` (`peek`/`half`/`full` with drag, tap, and arrow-key support) on mobile), `PointDetail` (name, localized coordinates, status badge, overflow rate, threshold context, rainfall, WITA update time + relative age, `DemoDataBadge`, and `StaleBadge` when > 3 h old), schema-driven `ParamList` generated from `shared/params.schema.json` (`STATIC_PARAM_SPECS`), `Skeleton` + `PanelSkeleton` / `PanelEmptyState` / `PanelErrorState` / `PanelNoSelection`, map loading/empty/error overlays with retry in `DrainageMap`, `retry` support in `useMonitoringMapData`, responsive Leaflet control/pan offsets, and EN/ID locale parity. Verified `lint`, `typecheck`, `test` (10 files / 46 tests), `build`, and Playwright layout/text-fit check at 375px & 1280px in ID/EN.
 - **M1-05** (2026-12-12): Figma design sync complete. Figma Make file `9w0zCpg74atEFJ2sab7DYe` tokens match `web/src/styles/tokens.css`. Updated `DESIGN.md` section 9 with sync record. No PROVISIONAL markers remain in tokens (confirmed).
 - **M1-06** (2026-12-12): Language toggle already in header (`LanguageToggle` component used in `App.tsx`). Verified no hardcoded user-facing strings exist in `web/src` - all strings use `t()` from react-i18next with keys in `en.json`/`id.json`. Scanned all `.tsx`/`.ts` files for hardcoded strings; only found ARIA roles, TypeScript types, test expectations, and enum values - no user-facing text.
+- **M2-02** (branch `feat/m2-02-core`, commit `4f6dd9a`): `backend/core/schema.py` loads `shared/params.schema.json` (cached, `PARAMS_SCHEMA_PATH` override), builds a pydantic model per static parameter, rejects missing/extra/out-of-range values, and validates rainfall without blocking `out_of_range` values. `backend/core/status.py` loads `backend/core/config/thresholds.json` and maps rate -> `safe|warning|flood|unknown` with boundary and non-finite guards. `core/__init__.py` re-exports the Predictor interface, StubPredictor, schema, and status API. Verified: `ruff` clean, `pytest` 30/30.
+- **M2-05** (branch `feat/m2-05-firestore-rules`, commit `ccc3a11`): rules now allow client reads only on `points`, `points/*/readings`, and `meta/*`; every other path and all writes are denied. Admin SDK writes bypass rules. `firestore.indexes.json` documents why no composite index is needed (all queries use the automatic `t` or `is_active` index). Deployed with `firebase deploy --only firestore:rules,firestore:indexes`; rules compiled and released.
+- **M2-06** (branch `feat/m2-06-seed-points`, commits `af762ed` + `da94e77`): `backend/scripts/seed_points.py` reads `data/points.json` when present (validated, `is_demo: false`, `is_stub: false`), otherwise seeds six Denpasar demo points from `backend/scripts/demo_points.json` (`is_demo: true`, `is_stub: true`). Validates ranges via `core.schema` and coordinates via new `core.geo` Bali bounds; supports `--dry-run`, `--replace`, `--service-account`, `--project`. Requires `firebase-admin`. Ran the live seed: Firestore has 6 demo points, no `latest` yet (worker M2-04 fills it). `docs/DATA-MODEL.md` now documents the point-level `is_stub` flag and the scoped rules. Verified: `ruff` clean, `pytest` 44/44.
+- **M2-07** (branch `feat/m2-07-firebase-datasource`, commit `609d8c5`): added `firebase` 13.5 web SDK and `web/src/data/firebaseDataSource.ts` selected by `VITE_DATA_SOURCE=firebase`. Points and `meta/system` use `onSnapshot`; readings use a bounded `where(t >= cutoff) + orderBy(t desc)` query; `/meta`, `/predict`, and `/points` go through the FastAPI base URL with zod validation and API error mapping. `firestoreMapping.ts` converts Firestore timestamps and validates every document (parse failures surface as errors, never silent). Missing Firebase env reports `config_error`; API metadata failure no longer hides live map data. `MonitoringPointSchema`/mock now carry `is_stub`. Verified: `lint`, `typecheck`, `test` 13 files / 65 tests, `build`, plus live Firestore check at 1280px and 375px in EN/ID (`VITE_DATA_SOURCE=firebase`): 6 demo markers, demo badge, unknown status (no predictions yet), point detail and bottom sheet render from Firestore.
 
 ## In progress
-- Nothing. All M1 tasks (`M1-01` through `M1-06`) are complete on `main`.
+- Nothing. M2-02, M2-05, M2-06, M2-07 are committed on stacked branches and **awaiting user approval before merge** (see below).
+
+## Branches awaiting merge (stacked, in order)
+1. `feat/m2-02-core` (`4f6dd9a`) -> `main`
+2. `feat/m2-05-firestore-rules` (`ccc3a11`)
+3. `feat/m2-06-seed-points` (`af762ed`, `da94e77`)
+4. `feat/m2-07-firebase-datasource` (`609d8c5`)
 
 ## Next
-- Start **M2 - History and backend**: `M2-01` (F3 history chart) and `M2-02` (`core` schema loader & pydantic validation).
+- Merge the four branches above after approval, then start `M2-01` (F3 history chart) and `M2-03`/`M2-04` (Open-Meteo client + worker) so Firestore points get `latest` and readings.
+- `GET /meta` (M2-08) still missing; firebase mode logs a warning and shows live points, but thresholds/bounds come from the fallback until M2-08 lands.
 - Resolve Windows CRLF vs Prettier `format:check` (`endOfLine` / `.gitattributes`) when convenient.
 
 ## Blockers and waiting on
 | Item | Owner | Due | State |
 |---|---|---|---|
 | Firebase project | Developer | 2026-12-08 | done - Firebase active on `gen-lang-client-0547563139`, Firestore + Hosting configured |
-| Real points + ranges | Civil | 2026-12-12 | pending |
+| Real points + ranges | Civil | 2026-12-12 | pending - `data/` absent, so the seed used 6 demo points |
 | First model | Electrical | 2026-12-15 | pending |
 | Exact `xgboost` / `scikit-learn` / `joblib` training versions (for `ml/artifacts/model.joblib`) | Electrical | 2026-12-15 | pending |
 | Final model | Electrical | 2026-12-19 | pending |
