@@ -1,8 +1,28 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
+    // The web app is read-only. All writes happen in the backend with the
+    // Admin SDK (worker and POST /points), which bypasses these rules.
+    match /points/{pointId} {
       allow read: if true;
+      allow write: if false;
+
+      // History chunks for the chart.
+      match /readings/{readingId} {
+        allow read: if true;
+        allow write: if false;
+      }
+    }
+
+    // meta/system: last worker run and active model metadata.
+    match /meta/{documentId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Anything not listed above is closed to the client.
+    match /{document=**} {
+      allow read: if false;
       allow write: if false;
     }
   }
