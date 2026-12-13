@@ -60,9 +60,11 @@ export function useMonitoringMapData(
         }
       })
       .catch((err: unknown) => {
-        if (active && err instanceof Error) {
-          setError((current) => current ?? err);
-        }
+        if (!active) return;
+        // Metadata only carries thresholds and limits. When the API host is
+        // asleep or not deployed yet, keep showing live map data instead of
+        // replacing the map with an error state.
+        console.warn("Failed to load API metadata", err);
       });
 
     return () => {
@@ -73,7 +75,9 @@ export function useMonitoringMapData(
 
   const hasDemoData = useMemo(() => {
     if (apiMeta?.model.is_stub) return true;
-    return points.some((point) => point.is_demo || point.latest?.is_stub);
+    return points.some(
+      (point) => point.is_demo || point.is_stub || point.latest?.is_stub,
+    );
   }, [apiMeta, points]);
 
   const lastUpdatedAt = useMemo(() => {

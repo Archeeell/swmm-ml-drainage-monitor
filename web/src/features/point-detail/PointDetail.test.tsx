@@ -32,6 +32,7 @@ const SAMPLE_POINT: MonitoringPoint = {
   },
   is_active: true,
   is_demo: true,
+  is_stub: true,
   created_at: "2026-12-05T08:00:00Z",
   latest: SAMPLE_LATEST,
 };

@@ -27,6 +27,7 @@ describe("mockDataSource", () => {
 
     for (const point of received) {
       expect(point.is_demo).toBe(true);
+      expect(point.is_stub).toBe(true);
       expect(point.name).toContain("[Demo]");
       expect(isWithinBounds(point.lat, point.lng, BALI_BOUNDS)).toBe(true);
       if (point.latest) {
@@ -169,11 +170,11 @@ describe("mockDataSource", () => {
     unsub();
   });
 
-  it("resolves DataSource kind and guards unimplemented firebase mode", () => {
+  it("resolves DataSource kind and returns the firebase implementation", () => {
     expect(resolveDataSourceKind(undefined)).toBe("mock");
     expect(resolveDataSourceKind("MOCK")).toBe("mock");
     expect(resolveDataSourceKind("firebase")).toBe("firebase");
     expect(getDataSource("mock").kind).toBe("mock");
-    expect(() => getDataSource("firebase")).toThrow(/M2-07/);
+    expect(getDataSource("firebase").kind).toBe("firebase");
   });
 });

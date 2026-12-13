@@ -231,6 +231,7 @@ function buildInitialPoints(now: Date): MonitoringPoint[] {
       params: tpl.params,
       is_active: true,
       is_demo: true,
+      is_stub: true,
       created_at: createdAt,
       ...(latest ? { latest } : {}),
     });
@@ -512,6 +513,7 @@ export function createMockDataSource(
         params: parsedInput.data.params,
         is_active: true,
         is_demo: true,
+        is_stub: true,
         created_at: nowIso,
         latest: {
           rainfall_intensity: initialRainfall,

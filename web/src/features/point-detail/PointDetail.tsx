@@ -68,7 +68,7 @@ export function PointDetail({
   const statusMeta = getStatusMeta(status);
   const StatusIcon = statusMeta.icon;
   const latest = point.latest;
-  const isDemo = point.is_demo || Boolean(latest?.is_stub);
+  const isDemo = point.is_demo || point.is_stub || Boolean(latest?.is_stub);
   const isStale = latest?.updated_at
     ? isStaleTimestamp(latest.updated_at, referenceNow, 3)
     : false;

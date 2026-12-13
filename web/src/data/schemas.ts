@@ -51,6 +51,7 @@ export const MonitoringPointSchema = z.object({
   params: StaticParamsSchema,
   is_active: z.boolean(),
   is_demo: z.boolean(),
+  is_stub: z.boolean(),
   created_at: IsoUtcDatetimeSchema,
   latest: LatestPredictionSchema.optional(),
 });

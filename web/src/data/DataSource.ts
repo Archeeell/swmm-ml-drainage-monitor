@@ -13,7 +13,8 @@ import type {
 export type DataSourceErrorCode =
   | ApiErrorCode
   | "network_error"
-  | "parse_error";
+  | "parse_error"
+  | "config_error";
 
 export class DataSourceError extends Error {
   readonly code: DataSourceErrorCode;
