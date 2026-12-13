@@ -38,14 +38,14 @@ Today is the start: **2026-12-07**. Deadline: **2026-12-21**. Feature freeze: **
 
 ## M2 - History and backend (Dec 11-13)
 
-- [ ] M2-01 F3: history chart (Recharts), threshold lines, 24 h / 7 d range, WITA axis, empty state.
+- [x] M2-01 F3: history chart (Recharts), threshold lines, 24 h / 7 d range, WITA axis, empty state.
 - [x] M2-02 `core`: parameter schema loader and pydantic validation from `shared/params.schema.json`; thresholds to status; `Predictor` interface.
 - [x] M2-03 Open-Meteo client (per-point current rainfall) with retry and fixture-based tests.
 - [x] M2-04 Worker: for each active point predict, write `latest` and a reading, update `meta/system`.
 - [x] M2-05 Firestore rules (client read-only), indexes, `firebase.json`; deploy rules.
 - [x] M2-06 `backend/scripts/seed_points.py` from `data/points.json` (Civil data due Dec 12); fall back to dummy seed flagged as demo.
 - [x] M2-07 `firebaseDataSource` with `onSnapshot`; switch by `VITE_DATA_SOURCE`; keep `mock`.
-- [ ] M2-08 FastAPI skeleton: `GET /health`, `GET /meta`, `GET /points`, CORS.
+- [x] M2-08 FastAPI skeleton: `GET /health`, `GET /meta`, `GET /points`, CORS.
 
 ## M3 - What-if (Dec 13-15)
 

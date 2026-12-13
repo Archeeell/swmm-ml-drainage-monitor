@@ -3,12 +3,19 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
+from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.api.routes.health import HealthResponse, get_health
 from backend.api.routes.health import router as health_router
+from backend.api.routes.meta import router as meta_router
+from backend.api.routes.points import router as points_router
+
+# Load .env from backend/ directory for local development (same as worker)
+load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
 
 def _parse_allowed_origins() -> list[str]:
@@ -33,6 +40,8 @@ def create_app() -> FastAPI:
     )
 
     app.include_router(health_router, prefix="/api/v1")
+    app.include_router(meta_router, prefix="/api/v1")
+    app.include_router(points_router, prefix="/api/v1")
 
     @app.get("/health", response_model=HealthResponse, include_in_schema=False)
     def root_health() -> HealthResponse:
