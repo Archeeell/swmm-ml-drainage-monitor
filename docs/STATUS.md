@@ -5,7 +5,7 @@ Handoff file between agent sessions. **Overwrite the "Current state" sections at
 Last updated: 2026-12-13 by: opencode
 
 ## Current milestone
-M2 - History and backend (in progress). M1 is done.
+M3 - What-if (POST /predict, F4 slider). M2 merged to main.
 
 ## Done
 - Project docs created: AGENTS.md, CLAUDE.md, GEMINI.md, PRD.md, ARCHITECTURE.md, DESIGN.md, docs/ROADMAP.md, docs/STATUS.md, docs/API-CONTRACT.md, docs/DATA-MODEL.md (**M0-01**).
@@ -34,19 +34,15 @@ M2 - History and backend (in progress). M1 is done.
 - **M2-08** (branch `feat/m2-08-api-skeleton`): implemented FastAPI skeleton with `GET /health` (already existed), `GET /meta`, `GET /points`, CORS from `ALLOWED_ORIGINS`. `/meta` returns model info, params schema version, rainfall range, thresholds, Bali bounds, and `MAX_POINTS` from env (default 20). `/points` uses a `PointsRepository` dependency seam (`get_points_repository`) with a `_MockPointsRepository` for tests (no Firebase credentials required). Backend loads `backend/.env` for local credential resolution. Verified: `ruff` clean, `pytest` 79/79 (incl. new `test_meta.py`, `test_points.py`).
 
 ## In progress
-- Nothing. M2-02, M2-05, M2-06, M2-07, M2-03, M2-04, M2-01, and M2-08 are committed on stacked branches and **awaiting user approval before merge** (see below).
+- M3-01 `POST /predict` with `out_of_range` flag
+- M3-02 F4: what-if slider bounded to training range, debounced calls, map overlay, simulation banner, reset
 
-## Branches awaiting merge (stacked, in order)
-1. `feat/m2-02-core` (`4f6dd9a`) -> `main`
-2. `feat/m2-05-firestore-rules` (`ccc3a11`)
-3. `feat/m2-06-seed-points` (`af762ed`, `da94e77`)
-4. `feat/m2-07-firebase-datasource` (`609d8c5`)
-5. `feat/m2-03-m2-04-worker` (`8e187fb`, `75c8443`)
-6. `feat/m2-01-history-chart` (current HEAD)
-7. `feat/m2-08-api-skeleton` (current HEAD)
+## Branches awaiting merge
+- None (all M2 branches merged and deleted)
 
 ## Next
-- Merge the seven branches above after approval, then start M3 (`POST /predict`, F4 what-if slider).
+- Start M3-01: add `POST /predict` endpoint to FastAPI with request/response validation, `out_of_range` flag, and tests
+- Start M3-02: add what-if slider in `PointDetail` (bounded to schema training range, debounced, shows overlay on map, simulation banner, reset button)
 - Firestore now has `latest`, one reading per demo point, and `meta/system` from the worker (all stub-flagged), so firebase mode shows statuses instead of `unknown`.
 - `GET /meta` and `GET /points` (M2-08) are now implemented; firebase mode can switch to live API for these endpoints.
 - Resolve Windows CRLF vs Prettier `format:check` (`endOfLine` / `.gitattributes`) when convenient.
