@@ -84,6 +84,11 @@ The frontend maps the code to label, color, and shape (`DESIGN.md`).
 
 Query for charts: `orderBy("t", "desc")` with a time range and limit. Needs a single-field index on `t` (automatic).
 
+- `t` is the Open-Meteo observation time; `latest.updated_at` is the worker run time.
+- The worker writes `latest` and the new reading in one atomic batch, so the UI never sees a latest value without its reading.
+- `source: "live"` marks a scheduled worker reading (`add-point` uses its own value).
+- If rainfall is outside the model training range, the worker does **not** extrapolate: that point is left untouched and counted as a failed point in the run.
+
 ### `meta/system`
 
 ```json
@@ -94,6 +99,8 @@ Query for charts: `orderBy("t", "desc")` with a time range and limit. Needs a si
   "params_schema_version": "0.1.0-provisional"
 }
 ```
+
+`worker_status` is `ok` (every point succeeded), `partial` (some failed), or `error` (every point failed). A failed point keeps its previous `latest`; the UI then shows the data as stale.
 
 ## 5. Security rules (baseline)
 

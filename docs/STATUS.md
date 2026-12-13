@@ -28,18 +28,22 @@ M2 - History and backend (in progress). M1 is done.
 - **M2-05** (branch `feat/m2-05-firestore-rules`, commit `ccc3a11`): rules now allow client reads only on `points`, `points/*/readings`, and `meta/*`; every other path and all writes are denied. Admin SDK writes bypass rules. `firestore.indexes.json` documents why no composite index is needed (all queries use the automatic `t` or `is_active` index). Deployed with `firebase deploy --only firestore:rules,firestore:indexes`; rules compiled and released.
 - **M2-06** (branch `feat/m2-06-seed-points`, commits `af762ed` + `da94e77`): `backend/scripts/seed_points.py` reads `data/points.json` when present (validated, `is_demo: false`, `is_stub: false`), otherwise seeds six Denpasar demo points from `backend/scripts/demo_points.json` (`is_demo: true`, `is_stub: true`). Validates ranges via `core.schema` and coordinates via new `core.geo` Bali bounds; supports `--dry-run`, `--replace`, `--service-account`, `--project`. Requires `firebase-admin`. Ran the live seed: Firestore has 6 demo points, no `latest` yet (worker M2-04 fills it). `docs/DATA-MODEL.md` now documents the point-level `is_stub` flag and the scoped rules. Verified: `ruff` clean, `pytest` 44/44.
 - **M2-07** (branch `feat/m2-07-firebase-datasource`, commit `609d8c5`): added `firebase` 13.5 web SDK and `web/src/data/firebaseDataSource.ts` selected by `VITE_DATA_SOURCE=firebase`. Points and `meta/system` use `onSnapshot`; readings use a bounded `where(t >= cutoff) + orderBy(t desc)` query; `/meta`, `/predict`, and `/points` go through the FastAPI base URL with zod validation and API error mapping. `firestoreMapping.ts` converts Firestore timestamps and validates every document (parse failures surface as errors, never silent). Missing Firebase env reports `config_error`; API metadata failure no longer hides live map data. `MonitoringPointSchema`/mock now carry `is_stub`. Verified: `lint`, `typecheck`, `test` 13 files / 65 tests, `build`, plus live Firestore check at 1280px and 375px in EN/ID (`VITE_DATA_SOURCE=firebase`): 6 demo markers, demo badge, unknown status (no predictions yet), point detail and bottom sheet render from Firestore.
+- **M2-03** (branch `feat/m2-03-m2-04-worker`, commit `8e187fb`): added `backend/worker/open_meteo.py`, a per-point Open-Meteo client. Requests `current=precipitation` in mm with `timezone=UTC`, converts the reported interval sum to mm/h (`precipitation * 3600 / interval`), parses the observation time to UTC, and validates units/number/timestamp strictly (bad payloads never become rainfall values). Retries network errors, 429, and 5xx up to 3 times with capped exponential backoff; 4xx fails fast with the API reason. Tests use recorded fixtures (`backend/tests/fixtures/open_meteo_current.json`, `open_meteo_error.json`) plus synthetic retry/error cases.
+- **M2-04** (same branch, commit `75c8443`): added `backend/worker/run.py` (orchestration + CLI) and `backend/worker/store.py` (`WorkerStore` protocol + Firestore adapter). For each active point: validate params, fetch rainfall, refuse out-of-range rainfall (no extrapolation), predict via `core`, derive status, then atomically update `points/{id}.latest` and append a reading (`t` = observation time, `source: live`); finally write `meta/system` (`ok | partial | error`). Per-point failures do not stop the run; exit code 1 only when every point failed. Added shared `backend/core/firebase.py` credential bootstrap (also used by `seed_points.py`) with `FIREBASE_SERVICE_ACCOUNT_JSON`, `--service-account`, or `GOOGLE_APPLICATION_CREDENTIALS` from `backend/.env`; `python-dotenv` added to requirements. Live run on 2026-12-13 06:44 UTC wrote 6 `latest` documents, 6 readings, and `meta/system` (`worker_status: ok`), verified by reading Firestore back. Verified: `ruff` clean, `pytest` 75/75.
 
 ## In progress
-- Nothing. M2-02, M2-05, M2-06, M2-07 are committed on stacked branches and **awaiting user approval before merge** (see below).
+- Nothing. M2-02, M2-05, M2-06, M2-07, M2-03, and M2-04 are committed on stacked branches and **awaiting user approval before merge** (see below).
 
 ## Branches awaiting merge (stacked, in order)
 1. `feat/m2-02-core` (`4f6dd9a`) -> `main`
 2. `feat/m2-05-firestore-rules` (`ccc3a11`)
 3. `feat/m2-06-seed-points` (`af762ed`, `da94e77`)
 4. `feat/m2-07-firebase-datasource` (`609d8c5`)
+5. `feat/m2-03-m2-04-worker` (`8e187fb`, `75c8443`)
 
 ## Next
-- Merge the four branches above after approval, then start `M2-01` (F3 history chart) and `M2-03`/`M2-04` (Open-Meteo client + worker) so Firestore points get `latest` and readings.
+- Merge the five branches above after approval, then start `M2-01` (F3 history chart) and `M2-08` (`GET /meta`, `GET /points`).
+- Firestore now has `latest`, one reading per demo point, and `meta/system` from the worker (all stub-flagged), so firebase mode shows statuses instead of `unknown`.
 - `GET /meta` (M2-08) still missing; firebase mode logs a warning and shows live points, but thresholds/bounds come from the fallback until M2-08 lands.
 - Resolve Windows CRLF vs Prettier `format:check` (`endOfLine` / `.gitattributes`) when convenient.
 
@@ -63,3 +67,6 @@ M2 - History and backend (in progress). M1 is done.
 - Docker base image for the FastAPI host (task M5-02) must be `python:3.12-slim`.
 - After merging `feat/m0-02-scaffold-web`, run `npm install` inside `web/`.
 - Backend local `.venv` must use Python 3.12 (`py -3.12 -m venv .venv`, then `pip install -r requirements.txt`).
+- Run the worker from the repo root: `.\backend\.venv\Scripts\python.exe -m backend.worker.run --dry-run` (or without `--dry-run` to write). It loads `backend/.env`; relative credential paths resolve against the repo root.
+- The Open-Meteo client treats `current.precipitation` as an interval sum and converts it to mm/h. Do not switch to `hourly.precipitation` without updating `docs/DATA-MODEL.md` and the tests.
+- The worker refuses rainfall above the schema training maximum instead of extrapolating. This is intentional; do not "fix" it by clamping.

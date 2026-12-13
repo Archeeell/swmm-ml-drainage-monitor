@@ -70,7 +70,7 @@ How the system fits together. Product requirements are in `PRD.md`; interfaces a
 
 ## 4. Key flows
 
-**Live mode (hourly).** Worker loads active points from Firestore, fetches current rainfall per point from Open-Meteo, builds model input (6 static parameters + rainfall), predicts, derives status via thresholds, then writes `points/{id}.latest` and appends `points/{id}/readings/{auto}`; finally updates `meta/system`. The web app is subscribed, so pins update by themselves.
+**Live mode (hourly).** Worker loads active points from Firestore, fetches current rainfall per point from Open-Meteo, builds model input (6 static parameters + rainfall), predicts, derives status via thresholds, then writes `points/{id}.latest` and appends `points/{id}/readings/{auto}`; finally updates `meta/system`. The web app is subscribed, so pins update by themselves. Rainfall outside the model's training range is not extrapolated: that point is left untouched and reported as failed for the run.
 
 **What-if.** User moves the slider; the web app calls `POST /predict` with the rainfall value; the API predicts for all active points and returns results (with `out_of_range`). The web app overlays them on the map. Nothing is stored.
 
@@ -93,6 +93,8 @@ How the system fits together. Product requirements are in `PRD.md`; interfaces a
 - `core/status.py`: converts overflow rate to `safe | warning | flood` using `core/config/thresholds.json` (provisional until Civil confirms).
 - Range check: rainfall outside the model's training range yields `out_of_range = true`; the prediction is not extrapolated silently.
 - Worker and API share `core/`, so live and what-if results are computed identically.
+- Worker entry point: `python -m backend.worker.run` (add `--dry-run` to read and predict without writing). It loads `backend/.env` automatically, so `GOOGLE_APPLICATION_CREDENTIALS` can point at the local service-account JSON.
+- `worker/open_meteo.py` converts Open-Meteo's current precipitation (a sum over the reported interval, usually 15 min) to mm/h and retries transient failures with exponential backoff.
 
 ## 7. Security
 
