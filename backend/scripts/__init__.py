@@ -1,1 +1,1 @@
-"""Operational scripts package (seed scripts added in M2-06)."""
+"""Operational scripts (seeding, one-off maintenance)."""

@@ -1,0 +1,80 @@
+[
+  {
+    "name": "[Demo] Jl. Imam Bonjol - Tukad Badung",
+    "lat": -8.6705,
+    "lng": 115.1972,
+    "params": {
+      "land_slope": 1.4,
+      "catchment_area": 2.2,
+      "channel_width": 1.2,
+      "channel_roughness": 0.014,
+      "channel_depth": 1.1,
+      "imperviousness": 68
+    }
+  },
+  {
+    "name": "[Demo] Jl. Teuku Umar - Simpang Enam",
+    "lat": -8.6762,
+    "lng": 115.2055,
+    "params": {
+      "land_slope": 0.7,
+      "catchment_area": 4.8,
+      "channel_width": 0.75,
+      "channel_roughness": 0.017,
+      "channel_depth": 0.85,
+      "imperviousness": 82
+    }
+  },
+  {
+    "name": "[Demo] Jl. Gajah Mada - Pasar Badung",
+    "lat": -8.6562,
+    "lng": 115.2134,
+    "params": {
+      "land_slope": 0.4,
+      "catchment_area": 7.5,
+      "channel_width": 0.65,
+      "channel_roughness": 0.02,
+      "channel_depth": 0.75,
+      "imperviousness": 90
+    }
+  },
+  {
+    "name": "[Demo] Jl. Hayam Wuruk - Renon",
+    "lat": -8.6698,
+    "lng": 115.2356,
+    "params": {
+      "land_slope": 1.8,
+      "catchment_area": 1.9,
+      "channel_width": 1.1,
+      "channel_roughness": 0.013,
+      "channel_depth": 1.0,
+      "imperviousness": 55
+    }
+  },
+  {
+    "name": "[Demo] Jl. Gatot Subroto Tengah",
+    "lat": -8.6371,
+    "lng": 115.2145,
+    "params": {
+      "land_slope": 0.9,
+      "catchment_area": 4.1,
+      "channel_width": 0.8,
+      "channel_roughness": 0.016,
+      "channel_depth": 0.9,
+      "imperviousness": 76
+    }
+  },
+  {
+    "name": "[Demo] Jl. Bypass Ngurah Rai - Sanur",
+    "lat": -8.6889,
+    "lng": 115.2584,
+    "params": {
+      "land_slope": 0.6,
+      "catchment_area": 3.6,
+      "channel_width": 0.95,
+      "channel_roughness": 0.015,
+      "channel_depth": 0.95,
+      "imperviousness": 70
+    }
+  }
+]
