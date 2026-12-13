@@ -54,6 +54,18 @@ export function formatWitaDate(
   }).format(date);
 }
 
+export function formatWitaDayMonth(
+  input: Date | string | number,
+  language?: string | null,
+): string {
+  const date = toDate(input);
+  return new Intl.DateTimeFormat(getIntlLocale(language), {
+    timeZone: WITA_TIME_ZONE,
+    month: "short",
+    day: "2-digit",
+  }).format(date);
+}
+
 export function isStaleTimestamp(
   input: Date | string | number,
   now: Date = new Date(),

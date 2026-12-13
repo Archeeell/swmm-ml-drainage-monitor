@@ -89,6 +89,22 @@
     "rangeWarning": "{{min}}–{{max}}",
     "rangeFlood": "≥ {{value}}"
   },
+  "history": {
+    "title": "Riwayat luapan",
+    "subtitle": "Prediksi laju luapan dari waktu ke waktu",
+    "rangeLabel": "Rentang waktu riwayat",
+    "range24h": "24 jam",
+    "range7d": "7 hari",
+    "overflowRate": "Laju luapan",
+    "loading": "Memuat riwayat...",
+    "emptyTitle": "Belum ada pembacaan pada periode ini",
+    "emptyBody": "Riwayat akan tampil setelah worker mencatat pembacaan untuk titik ini.",
+    "errorTitle": "Riwayat tidak tersedia",
+    "errorBody": "Gagal memuat pembacaan untuk titik ini.",
+    "warningThreshold": "Waspada",
+    "floodThreshold": "Banjir",
+    "summary": "{{count}} pembacaan dari {{from}} sampai {{to}}. Terbaru {{latest}} {{unit}}, puncak {{peak}} {{unit}}."
+  },
   "units": {
     "rainfall": "mm/h",
     "overflowRate": "m3/s",

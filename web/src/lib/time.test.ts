@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatRelativeAge,
   formatWitaDateTime,
+  formatWitaDayMonth,
   formatWitaTime,
   isStaleTimestamp,
 } from "@/lib/time";
@@ -18,6 +19,12 @@ describe("WITA (Asia/Makassar) time formatting", () => {
   it("formats midnight in WITA using 00:xx rather than 24:xx", () => {
     const midnightWitaInUtc = "2026-12-10T16:05:00Z";
     expect(formatWitaTime(midnightWitaInUtc, "en")).toBe("00:05");
+  });
+
+  it("formats the day and month in WITA for chart axes", () => {
+    const utcIso = "2026-12-10T20:30:00Z"; // 11 Dec, 04:30 WITA
+    expect(formatWitaDayMonth(utcIso, "en")).toBe("Dec 11");
+    expect(formatWitaDayMonth(utcIso, "id")).toBe("11 Des");
   });
 
   it("detects stale timestamps older than 3 hours", () => {

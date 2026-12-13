@@ -17,6 +17,7 @@ export interface AppProps {
 
 export function App({ dataSource }: AppProps = {}) {
   const {
+    dataSource: activeDataSource,
     points,
     apiMeta,
     isLoading,
@@ -128,6 +129,7 @@ export function App({ dataSource }: AppProps = {}) {
           points={points}
           selectedPoint={selectedPoint}
           thresholds={apiMeta?.thresholds}
+          dataSource={activeDataSource}
           onClosePoint={handleClosePoint}
           onRetry={retry}
           sheetSnap={sheetSnap}

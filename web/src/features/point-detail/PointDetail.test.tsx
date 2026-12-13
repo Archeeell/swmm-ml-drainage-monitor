@@ -2,7 +2,11 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import i18next from "i18next";
 import { I18nextProvider } from "react-i18next";
 import { describe, expect, it, vi } from "vitest";
-import { STATIC_PARAM_SPECS, type MonitoringPoint } from "@/data";
+import {
+  createMockDataSource,
+  STATIC_PARAM_SPECS,
+  type MonitoringPoint,
+} from "@/data";
 import { PointDetail } from "@/features/point-detail/PointDetail";
 import { LANGUAGE_STORAGE_KEY, initI18n } from "@/lib/i18n";
 
@@ -46,6 +50,7 @@ function renderDetail(
 ) {
   window.localStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
   const i18n = initI18n(i18next.createInstance());
+  const dataSource = createMockDataSource({ now: () => BASE_NOW });
   return render(
     <I18nextProvider i18n={i18n}>
       <PointDetail
@@ -57,6 +62,7 @@ function renderDetail(
           flood_from: 0.05,
           provisional: true,
         }}
+        dataSource={dataSource}
         variant={variant}
         sheetSnap={sheetSnap}
         onClose={onClose}

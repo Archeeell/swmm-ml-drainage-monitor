@@ -7,6 +7,7 @@ import {
 } from "@/data";
 
 export interface MonitoringMapDataState {
+  dataSource: DataSource;
   points: MonitoringPoint[];
   apiMeta: ApiMeta | null;
   isLoading: boolean;
@@ -96,6 +97,7 @@ export function useMonitoringMapData(
   }, [points]);
 
   return {
+    dataSource,
     points,
     apiMeta,
     isLoading,

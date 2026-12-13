@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import type { MonitoringPoint, ThresholdsConfig } from "@/data";
+import type { DataSource, MonitoringPoint, ThresholdsConfig } from "@/data";
 import { BottomSheet } from "@/features/point-detail/BottomSheet";
 import type { SheetSnap } from "@/features/point-detail/sheetSnaps";
 import {
@@ -21,6 +21,7 @@ export interface PointPanelProps {
   points: readonly MonitoringPoint[];
   selectedPoint: MonitoringPoint | null;
   thresholds?: ThresholdsConfig | null;
+  dataSource?: DataSource;
   onClosePoint: () => void;
   onRetry: () => void;
   sheetSnap: SheetSnap;
@@ -36,6 +37,7 @@ function PanelBody({
   points,
   selectedPoint,
   thresholds,
+  dataSource,
   onClosePoint,
   onRetry,
   sheetSnap,
@@ -47,6 +49,7 @@ function PanelBody({
   points: readonly MonitoringPoint[];
   selectedPoint: MonitoringPoint | null;
   thresholds?: ThresholdsConfig | null;
+  dataSource?: DataSource;
   onClosePoint: () => void;
   onRetry: () => void;
   sheetSnap: SheetSnap;
@@ -67,6 +70,7 @@ function PanelBody({
         key={selectedPoint.id}
         point={selectedPoint}
         thresholds={thresholds}
+        dataSource={dataSource}
         variant={variant}
         sheetSnap={sheetSnap}
         onClose={onClosePoint}
@@ -84,6 +88,7 @@ export function PointPanel({
   points,
   selectedPoint,
   thresholds,
+  dataSource,
   onClosePoint,
   onRetry,
   sheetSnap,
@@ -112,6 +117,7 @@ export function PointPanel({
             points={points}
             selectedPoint={selectedPoint}
             thresholds={thresholds}
+            dataSource={dataSource}
             onClosePoint={onClosePoint}
             onRetry={onRetry}
             sheetSnap={sheetSnap}
@@ -135,6 +141,7 @@ export function PointPanel({
         points={points}
         selectedPoint={selectedPoint}
         thresholds={thresholds}
+        dataSource={dataSource}
         onClosePoint={onClosePoint}
         onRetry={onRetry}
         sheetSnap={sheetSnap}

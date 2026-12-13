@@ -7,7 +7,8 @@ import {
   StatusBadge,
 } from "@/components/StatusBadge";
 import { Button } from "@/components/ui/button";
-import type { MonitoringPoint, ThresholdsConfig } from "@/data";
+import type { DataSource, MonitoringPoint, ThresholdsConfig } from "@/data";
+import { HistoryChart } from "@/features/history/HistoryChart";
 import {
   formatCoordinate,
   formatNumber,
@@ -33,6 +34,7 @@ export type PanelVariant = "panel" | "sheet";
 export interface PointDetailProps {
   point: MonitoringPoint;
   thresholds?: ThresholdsConfig | null;
+  dataSource?: DataSource;
   variant: PanelVariant;
   sheetSnap?: SheetSnap;
   onClose: () => void;
@@ -49,6 +51,7 @@ function formatRateValue(value: number, language?: string | null): string {
 export function PointDetail({
   point,
   thresholds,
+  dataSource,
   variant,
   sheetSnap = "half",
   onClose,
@@ -276,6 +279,14 @@ export function PointDetail({
               </dd>
             </div>
           </dl>
+
+          <HistoryChart
+            pointId={point.id}
+            thresholds={thresholds}
+            dataSource={dataSource}
+            refreshKey={latest?.updated_at ?? null}
+            variant={variant}
+          />
 
           <ParamList params={point.params} className={cn("mt-6", gutter)} />
         </>

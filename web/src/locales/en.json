@@ -89,6 +89,22 @@
     "rangeWarning": "{{min}}–{{max}}",
     "rangeFlood": "≥ {{value}}"
   },
+  "history": {
+    "title": "Overflow history",
+    "subtitle": "Predicted overflow rate over time",
+    "rangeLabel": "History time range",
+    "range24h": "24 h",
+    "range7d": "7 d",
+    "overflowRate": "Overflow rate",
+    "loading": "Loading history...",
+    "emptyTitle": "No readings in this period",
+    "emptyBody": "History appears here after the worker records readings for this point.",
+    "errorTitle": "History unavailable",
+    "errorBody": "Could not load readings for this point.",
+    "warningThreshold": "Warning",
+    "floodThreshold": "Flood",
+    "summary": "{{count}} readings from {{from}} to {{to}}. Latest {{latest}} {{unit}}, peak {{peak}} {{unit}}."
+  },
   "units": {
     "rainfall": "mm/h",
     "overflowRate": "m3/s",
