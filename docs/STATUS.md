@@ -2,10 +2,10 @@
 
 Handoff file between agent sessions. **Overwrite the "Current state" sections at the end of every session.** Keep it short.
 
-Last updated: 2026-12-13 by: opencode
+Last updated: 2026-12-14 by: Claude Code
 
 ## Current milestone
-M3 - What-if (POST /predict, F4 slider). M2 merged to main.
+M3 - What-if (POST /predict, F4 slider). M3-01 and M3-02 merged to main.
 
 ## Done
 - Project docs created: AGENTS.md, CLAUDE.md, GEMINI.md, PRD.md, ARCHITECTURE.md, DESIGN.md, docs/ROADMAP.md, docs/STATUS.md, docs/API-CONTRACT.md, docs/DATA-MODEL.md (**M0-01**).
@@ -32,19 +32,21 @@ M3 - What-if (POST /predict, F4 slider). M2 merged to main.
 - **M2-04** (same branch, commit `75c8443`): added `backend/worker/run.py` (orchestration + CLI) and `backend/worker/store.py` (`WorkerStore` protocol + Firestore adapter). For each active point: validate params, fetch rainfall, refuse out-of-range rainfall (no extrapolation), predict via `core`, derive status, then atomically update `points/{id}.latest` and append a reading (`t` = observation time, `source: live`); finally write `meta/system` (`ok | partial | error`). Per-point failures do not stop the run; exit code 1 only when every point failed. Added shared `backend/core/firebase.py` credential bootstrap (also used by `seed_points.py`) with `FIREBASE_SERVICE_ACCOUNT_JSON`, `--service-account`, or `GOOGLE_APPLICATION_CREDENTIALS` from `backend/.env`; `python-dotenv` added to requirements. Live run on 2026-12-13 06:44 UTC wrote 6 `latest` documents, 6 readings, and `meta/system` (`worker_status: ok`), verified by reading Firestore back. Verified: `ruff` clean, `pytest` 75/75.
 - **M2-01** (branch `feat/m2-01-history-chart`): implemented F3 history chart with Recharts (`HistoryChart.tsx`): single line chart in neutral/primary color (`var(--color-primary)`), dotted threshold reference lines (`var(--color-status-warning)` / `var(--color-status-flood)`), 24h/7d range selector, WITA time axis (compact day/month ticks for 7d, HH:mm for 24h), tooltip with time/value, loading/error/empty states, full EN/ID locale parity, readable at 375px. Added `useHistoryReadings` hook with request-key dedup, `formatWitaDayMonth` helper, and `history.*` keys in `en.json`/`id.json`. Integrated into `PointDetail` between last-update `dl` and `ParamList`, with `dataSource` and `refreshKey` plumbing through `useMonitoringMapData`/`App`/`PointPanel`. Verified: `lint`, `typecheck`, `test` (14 files / 71 tests), `build`, and manual browser check at 375px & 1280px in EN/ID.
 - **M2-08** (branch `feat/m2-08-api-skeleton`): implemented FastAPI skeleton with `GET /health` (already existed), `GET /meta`, `GET /points`, CORS from `ALLOWED_ORIGINS`. `/meta` returns model info, params schema version, rainfall range, thresholds, Bali bounds, and `MAX_POINTS` from env (default 20). `/points` uses a `PointsRepository` dependency seam (`get_points_repository`) with a `_MockPointsRepository` for tests (no Firebase credentials required). Backend loads `backend/.env` for local credential resolution. Verified: `ruff` clean, `pytest` 79/79 (incl. new `test_meta.py`, `test_points.py`).
+- **M3-01** (branch `feat/m3-01-predict`, merged to `main` at `d789365`): implemented `POST /predict` endpoint with request/response validation, `out_of_range` flag when rainfall exceeds training max, optional `point_ids` filter, and 6 test cases (in-range, out-of-range, filters, edge cases). Integrated `predict_router` into `main.py`. Backend gates: `ruff` clean, `pytest` 85/85 passed.
+- **M3-02** (branch `feat/m3-02-whatif-slider`, merged to `main` at `a19ad3e`): implemented F4 what-if slider with `useWhatIf` hook (debounced API calls ~300ms, in-flight cancellation, `out_of_range` handling), `WhatIfSlider` (bounded to training range, accessible native input), `SimulationBanner` (shown at map top with reset button), `WhatIfPanel` (integrated into `PointDetail`, auto-starts at 50 mm/h), `Label` and `Slider` UI components (native HTML range input with Tailwind styling). What-if predictions applied as overlay on live map data (never writes to Firestore). Added i18n keys for what-if feature (EN/ID). Integrated into `App.tsx` with `useWhatIf` hook, `displayPoints` with `applyPredictions`, passed to `PointPanel`. Web gates: `lint` clean, `typecheck` passed, `build` succeeded, `test` 71/71 passed.
 
 ## In progress
-- M3-01 `POST /predict` with `out_of_range` flag
-- M3-02 F4: what-if slider bounded to training range, debounced calls, map overlay, simulation banner, reset
+- None
 
 ## Branches awaiting merge
-- None (all M2 branches merged and deleted)
+- None (M3-01 and M3-02 merged and deleted)
 
 ## Next
-- Start M3-01: add `POST /predict` endpoint to FastAPI with request/response validation, `out_of_range` flag, and tests
-- Start M3-02: add what-if slider in `PointDetail` (bounded to schema training range, debounced, shows overlay on map, simulation banner, reset button)
+- Start M3-03: add `ModelPredictor` (joblib/xgboost) behind `MODEL_KIND` env var; load model once at startup; add contract test using the first model (due Dec 15)
+- Start M3-04: cold-start UX ("server waking up" banner, automatic retry with backoff)
 - Firestore now has `latest`, one reading per demo point, and `meta/system` from the worker (all stub-flagged), so firebase mode shows statuses instead of `unknown`.
-- `GET /meta` and `GET /points` (M2-08) are now implemented; firebase mode can switch to live API for these endpoints.
+- `GET /meta`, `GET /points`, and `POST /predict` (M3-01) are now implemented; firebase mode uses live API for these endpoints.
+- F4 what-if slider (M3-02) is now live: adjust rainfall to see predicted impact, with debounced calls and simulation banner.
 - Resolve Windows CRLF vs Prettier `format:check` (`endOfLine` / `.gitattributes`) when convenient.
 
 ## Blockers and waiting on

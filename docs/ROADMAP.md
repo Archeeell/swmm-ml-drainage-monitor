@@ -49,8 +49,8 @@ Today is the start: **2026-12-07**. Deadline: **2026-12-21**. Feature freeze: **
 
 ## M3 - What-if (Dec 13-15)
 
-- [ ] M3-01 `POST /predict` with `out_of_range` flag, plus tests.
-- [ ] M3-02 F4: slider bounded to the training range, debounced calls, map overlay, simulation banner, reset. Nothing is written.
+- [x] M3-01 `POST /predict` with `out_of_range` flag, plus tests.
+- [x] M3-02 F4: slider bounded to the training range, debounced calls, map overlay, simulation banner, reset. Nothing is written.
 - [ ] M3-03 `ModelPredictor` (joblib/xgboost) behind `MODEL_KIND`; load once; contract test using the first model (due Dec 15).
 - [ ] M3-04 Cold-start UX: "server waking up" banner, automatic retry with backoff.
 
