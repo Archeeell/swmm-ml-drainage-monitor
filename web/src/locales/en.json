@@ -120,6 +120,18 @@
     "submit": "Submit",
     "cancel": "Cancel"
   },
+  "whatif": {
+    "title": "What-if simulation",
+    "subtitle": "Adjust rainfall to see predicted impact",
+    "rainfallLabel": "Simulated rainfall intensity",
+    "currentValue": "Current: {{value}} mm/h",
+    "predicting": "Computing prediction...",
+    "outOfRangeWarning": "Rainfall value is outside the model training range ({{min}}–{{max}} mm/h). No prediction available.",
+    "simulationBanner": "Simulation mode active",
+    "simulationBannerHint": "Predictions shown are based on {{rainfall}} mm/h rainfall intensity, not live data.",
+    "resetButton": "Exit simulation",
+    "resetHint": "Return to live data"
+  },
   "errors": {
     "validation_error": "Please check the entered values.",
     "unauthorized": "Invalid admin passcode.",

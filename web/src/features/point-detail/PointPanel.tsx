@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { DataSource, MonitoringPoint, ThresholdsConfig } from "@/data";
+import type { UseWhatIfResult } from "@/features/what-if/useWhatIf";
 import { BottomSheet } from "@/features/point-detail/BottomSheet";
 import type { SheetSnap } from "@/features/point-detail/sheetSnaps";
 import {
@@ -22,6 +23,7 @@ export interface PointPanelProps {
   selectedPoint: MonitoringPoint | null;
   thresholds?: ThresholdsConfig | null;
   dataSource?: DataSource;
+  whatIf?: UseWhatIfResult;
   onClosePoint: () => void;
   onRetry: () => void;
   sheetSnap: SheetSnap;
@@ -38,6 +40,7 @@ function PanelBody({
   selectedPoint,
   thresholds,
   dataSource,
+  whatIf,
   onClosePoint,
   onRetry,
   sheetSnap,
@@ -50,6 +53,7 @@ function PanelBody({
   selectedPoint: MonitoringPoint | null;
   thresholds?: ThresholdsConfig | null;
   dataSource?: DataSource;
+  whatIf?: UseWhatIfResult;
   onClosePoint: () => void;
   onRetry: () => void;
   sheetSnap: SheetSnap;
@@ -71,6 +75,7 @@ function PanelBody({
         point={selectedPoint}
         thresholds={thresholds}
         dataSource={dataSource}
+        whatIf={whatIf}
         variant={variant}
         sheetSnap={sheetSnap}
         onClose={onClosePoint}
@@ -89,6 +94,7 @@ export function PointPanel({
   selectedPoint,
   thresholds,
   dataSource,
+  whatIf,
   onClosePoint,
   onRetry,
   sheetSnap,
@@ -118,6 +124,7 @@ export function PointPanel({
             selectedPoint={selectedPoint}
             thresholds={thresholds}
             dataSource={dataSource}
+            whatIf={whatIf}
             onClosePoint={onClosePoint}
             onRetry={onRetry}
             sheetSnap={sheetSnap}
@@ -142,6 +149,7 @@ export function PointPanel({
         selectedPoint={selectedPoint}
         thresholds={thresholds}
         dataSource={dataSource}
+        whatIf={whatIf}
         onClosePoint={onClosePoint}
         onRetry={onRetry}
         sheetSnap={sheetSnap}
