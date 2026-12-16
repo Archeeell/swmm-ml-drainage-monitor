@@ -120,6 +120,18 @@
     "submit": "Kirim",
     "cancel": "Batal"
   },
+  "whatif": {
+    "title": "Simulasi bagaimana-jika",
+    "subtitle": "Sesuaikan curah hujan untuk melihat prediksi dampak",
+    "rainfallLabel": "Intensitas hujan simulasi",
+    "currentValue": "Saat ini: {{value}} mm/h",
+    "predicting": "Menghitung prediksi...",
+    "outOfRangeWarning": "Nilai curah hujan di luar rentang latih model ({{min}}–{{max}} mm/h). Tidak ada prediksi tersedia.",
+    "simulationBanner": "Mode simulasi aktif",
+    "simulationBannerHint": "Prediksi yang ditampilkan berdasarkan intensitas hujan {{rainfall}} mm/h, bukan data langsung.",
+    "resetButton": "Keluar dari simulasi",
+    "resetHint": "Kembali ke data langsung"
+  },
   "errors": {
     "validation_error": "Periksa kembali nilai yang dimasukkan.",
     "unauthorized": "Kode akses admin tidak valid.",

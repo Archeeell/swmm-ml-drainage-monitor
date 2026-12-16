@@ -9,6 +9,8 @@ import {
   type SheetSnap,
 } from "@/features/point-detail/sheetSnaps";
 import { PointPanel } from "@/features/point-detail/PointPanel";
+import { SimulationBanner } from "@/features/what-if/SimulationBanner";
+import { useWhatIf } from "@/features/what-if/useWhatIf";
 import { useElementSize, useIsDesktop } from "@/lib/hooks";
 
 export interface AppProps {
@@ -26,6 +28,13 @@ export function App({ dataSource }: AppProps = {}) {
     lastUpdatedAt,
     retry,
   } = useMonitoringMapData(dataSource);
+
+  const whatIf = useWhatIf(activeDataSource);
+  const displayPoints = useMemo(
+    () => whatIf.applyPredictions(points),
+    [whatIf, points],
+  );
+
   const [selectedPointId, setSelectedPointId] = useState<string | null>(null);
   const [legendExpanded, setLegendExpanded] = useState(false);
   const [sheetSnap, setSheetSnap] = useState<SheetSnap>("peek");
@@ -40,9 +49,9 @@ export function App({ dataSource }: AppProps = {}) {
 
   const selectedPoint = useMemo(
     () =>
-      points.find((point) => point.is_active && point.id === selectedPointId) ??
+      displayPoints.find((point) => point.is_active && point.id === selectedPointId) ??
       null,
-    [points, selectedPointId],
+    [displayPoints, selectedPointId],
   );
 
   const handleSelectPoint = useCallback(
@@ -94,8 +103,15 @@ export function App({ dataSource }: AppProps = {}) {
       />
 
       <main ref={mainRef} className="relative min-h-0 flex-1">
+        {whatIf.isActive && whatIf.rainfallIntensity !== null && (
+          <SimulationBanner
+            rainfallIntensity={whatIf.rainfallIntensity}
+            onReset={whatIf.resetSimulation}
+          />
+        )}
+
         <DrainageMap
-          points={points}
+          points={displayPoints}
           selectedPointId={selectedPointId}
           onSelectPoint={handleSelectPoint}
           isLoading={isLoading}
@@ -126,10 +142,11 @@ export function App({ dataSource }: AppProps = {}) {
           isDesktop={isDesktop}
           isLoading={isLoading}
           error={error}
-          points={points}
+          points={displayPoints}
           selectedPoint={selectedPoint}
           thresholds={apiMeta?.thresholds}
           dataSource={activeDataSource}
+          whatIf={whatIf}
           onClosePoint={handleClosePoint}
           onRetry={retry}
           sheetSnap={sheetSnap}

@@ -9,6 +9,8 @@ import {
 import { Button } from "@/components/ui/button";
 import type { DataSource, MonitoringPoint, ThresholdsConfig } from "@/data";
 import { HistoryChart } from "@/features/history/HistoryChart";
+import type { UseWhatIfResult } from "@/features/what-if/useWhatIf";
+import { WhatIfPanel } from "@/features/what-if/WhatIfPanel";
 import {
   formatCoordinate,
   formatNumber,
@@ -35,6 +37,7 @@ export interface PointDetailProps {
   point: MonitoringPoint;
   thresholds?: ThresholdsConfig | null;
   dataSource?: DataSource;
+  whatIf?: UseWhatIfResult;
   variant: PanelVariant;
   sheetSnap?: SheetSnap;
   onClose: () => void;
@@ -52,6 +55,7 @@ export function PointDetail({
   point,
   thresholds,
   dataSource,
+  whatIf,
   variant,
   sheetSnap = "half",
   onClose,
@@ -287,6 +291,8 @@ export function PointDetail({
             refreshKey={latest?.updated_at ?? null}
             variant={variant}
           />
+
+          {whatIf && <WhatIfPanel whatIf={whatIf} className={cn("mt-4", inset)} />}
 
           <ParamList params={point.params} className={cn("mt-6", gutter)} />
         </>
