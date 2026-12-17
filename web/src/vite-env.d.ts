@@ -3,6 +3,8 @@
 interface ImportMetaEnv {
   readonly VITE_DATA_SOURCE?: string;
   readonly VITE_API_BASE_URL?: string;
+  readonly VITE_MOCK_COLD_START_MS?: string;
+  readonly VITE_MOCK_COLD_START_FAIL_ATTEMPTS?: string;
   readonly VITE_FIREBASE_API_KEY?: string;
   readonly VITE_FIREBASE_AUTH_DOMAIN?: string;
   readonly VITE_FIREBASE_PROJECT_ID?: string;

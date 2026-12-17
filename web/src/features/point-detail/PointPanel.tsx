@@ -24,6 +24,7 @@ export interface PointPanelProps {
   thresholds?: ThresholdsConfig | null;
   dataSource?: DataSource;
   whatIf?: UseWhatIfResult;
+  isApiWaking?: boolean;
   onClosePoint: () => void;
   onRetry: () => void;
   sheetSnap: SheetSnap;
@@ -41,6 +42,7 @@ function PanelBody({
   thresholds,
   dataSource,
   whatIf,
+  isApiWaking,
   onClosePoint,
   onRetry,
   sheetSnap,
@@ -54,6 +56,7 @@ function PanelBody({
   thresholds?: ThresholdsConfig | null;
   dataSource?: DataSource;
   whatIf?: UseWhatIfResult;
+  isApiWaking?: boolean;
   onClosePoint: () => void;
   onRetry: () => void;
   sheetSnap: SheetSnap;
@@ -76,6 +79,7 @@ function PanelBody({
         thresholds={thresholds}
         dataSource={dataSource}
         whatIf={whatIf}
+        isApiWaking={isApiWaking}
         variant={variant}
         sheetSnap={sheetSnap}
         onClose={onClosePoint}
@@ -95,6 +99,7 @@ export function PointPanel({
   thresholds,
   dataSource,
   whatIf,
+  isApiWaking,
   onClosePoint,
   onRetry,
   sheetSnap,
@@ -125,6 +130,7 @@ export function PointPanel({
             thresholds={thresholds}
             dataSource={dataSource}
             whatIf={whatIf}
+            isApiWaking={isApiWaking}
             onClosePoint={onClosePoint}
             onRetry={onRetry}
             sheetSnap={sheetSnap}
@@ -150,6 +156,7 @@ export function PointPanel({
         thresholds={thresholds}
         dataSource={dataSource}
         whatIf={whatIf}
+        isApiWaking={isApiWaking}
         onClosePoint={onClosePoint}
         onRetry={onRetry}
         sheetSnap={sheetSnap}

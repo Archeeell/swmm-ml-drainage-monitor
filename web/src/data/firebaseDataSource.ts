@@ -12,7 +12,19 @@ import {
   where,
   type Firestore,
 } from "firebase/firestore";
-import { DataSourceError, type DataSource } from "@/data/DataSource";
+import {
+  DataSourceError,
+  type ApiRequestOptions,
+  type DataSource,
+} from "@/data/DataSource";
+import {
+  defaultApiWarmTracker,
+  executeApiWithRetry,
+  isAbortError,
+  registerDataSourceWarmTracker,
+  type ApiRetryOptions,
+  type ApiWarmTracker,
+} from "@/data/apiRetry";
 import {
   readApiBaseUrl,
   readFirebaseConfig,
@@ -47,13 +59,16 @@ const READINGS_COLLECTION = "readings";
 const META_COLLECTION = "meta";
 const SYSTEM_DOC = "system";
 const MAX_READINGS = 1000;
-const REQUEST_TIMEOUT_MS = 20_000;
 
 export interface FirebaseDataSourceOptions {
   /** Provide a config explicitly (tests); `undefined` reads Vite env. */
   config?: FirebaseWebConfig | null;
   /** FastAPI base URL, e.g. `http://localhost:8000/api/v1`. */
   apiBaseUrl?: string;
+  /** Override API retry policy (primarily for tests). */
+  apiRetry?: Omit<ApiRetryOptions, "signal" | "tracker">;
+  /** Override the shared cold-start state tracker (primarily for tests). */
+  apiWarmTracker?: ApiWarmTracker;
   now?: () => Date;
 }
 
@@ -109,12 +124,11 @@ function parseResponse<T>(
   return parsed.data;
 }
 
-async function requestJson(
-  apiBaseUrl: string,
-  path: string,
-  init?: RequestInit,
+async function fetchJsonOnce(
+  url: string,
+  init: RequestInit | undefined,
+  signal: AbortSignal,
 ): Promise<unknown> {
-  const url = `${apiBaseUrl}${path}`;
   const headers = new Headers(init?.headers);
   if (!headers.has("Accept")) {
     headers.set("Accept", "application/json");
@@ -125,11 +139,16 @@ async function requestJson(
     response = await fetch(url, {
       ...init,
       headers,
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      signal,
     });
   } catch (error) {
+    if (isAbortError(error)) {
+      throw error;
+    }
     const timedOut =
-      error instanceof DOMException && error.name === "TimeoutError";
+      typeof error === "object" &&
+      error !== null &&
+      (error as { name?: unknown }).name === "TimeoutError";
     throw new DataSourceError(
       "network_error",
       timedOut ? `API request timed out: ${url}` : `API request failed: ${url}`,
@@ -194,6 +213,24 @@ export function createFirebaseDataSource(
     options.apiBaseUrl ?? import.meta.env.VITE_API_BASE_URL,
   );
   const now = options.now ?? (() => new Date());
+  const tracker = options.apiWarmTracker ?? defaultApiWarmTracker;
+  const apiRetry = options.apiRetry;
+
+  function requestJson(
+    path: string,
+    init?: RequestInit,
+    requestOptions?: ApiRequestOptions,
+  ): Promise<unknown> {
+    const url = `${apiBaseUrl}${path}`;
+    return executeApiWithRetry(
+      ({ signal }) => fetchJsonOnce(url, init, signal),
+      {
+        ...apiRetry,
+        tracker,
+        signal: requestOptions?.signal,
+      },
+    );
+  }
 
   let database: Firestore | null = null;
   let configurationFailure: DataSourceError | null = null;
@@ -222,7 +259,7 @@ export function createFirebaseDataSource(
     return guardSubscription(() => setup(getDb(), onData), onError);
   }
 
-  return {
+  const dataSource: DataSource = {
     kind: "firebase",
 
     subscribePoints(onData, onError) {
@@ -305,14 +342,15 @@ export function createFirebaseDataSource(
       );
     },
 
-    async getApiMeta(): Promise<ApiMeta> {
-      const body = await requestJson(apiBaseUrl, "/meta");
+    async getApiMeta(options?: ApiRequestOptions): Promise<ApiMeta> {
+      const body = await requestJson("/meta", undefined, options);
       return parseResponse(ApiMetaSchema, body, "meta");
     },
 
     async predictWhatIf(
       rainfallIntensity: number,
       pointIds?: string[],
+      options?: ApiRequestOptions,
     ): Promise<WhatIfPredictResponse> {
       const parsed = WhatIfPredictRequestSchema.safeParse({
         rainfall_intensity: rainfallIntensity,
@@ -327,17 +365,22 @@ export function createFirebaseDataSource(
         );
       }
 
-      const body = await requestJson(apiBaseUrl, "/predict", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(parsed.data),
-      });
+      const body = await requestJson(
+        "/predict",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(parsed.data),
+        },
+        options,
+      );
       return parseResponse(WhatIfPredictResponseSchema, body, "what-if");
     },
 
     async createPoint(
       input: CreatePointInput,
       passcode: string,
+      options?: ApiRequestOptions,
     ): Promise<CreatePointResponse> {
       const parsed = CreatePointInputSchema.safeParse(input);
       if (!parsed.success) {
@@ -364,17 +407,24 @@ export function createFirebaseDataSource(
         );
       }
 
-      const body = await requestJson(apiBaseUrl, "/points", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Admin-Passcode": passcode,
+      const body = await requestJson(
+        "/points",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Admin-Passcode": passcode,
+          },
+          body: JSON.stringify(parsed.data),
         },
-        body: JSON.stringify(parsed.data),
-      });
+        options,
+      );
       return parseResponse(CreatePointResponseSchema, body, "created point");
     },
   };
+
+  registerDataSourceWarmTracker(dataSource, tracker);
+  return dataSource;
 }
 
 export const firebaseDataSource: DataSource = createFirebaseDataSource();

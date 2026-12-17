@@ -52,6 +52,7 @@ vi.mock("firebase/firestore", () => ({
 }));
 
 import { DataSourceError } from "@/data/DataSource";
+import { createApiWarmTracker, isAbortError } from "@/data/apiRetry";
 import { createFirebaseDataSource } from "@/data/firebaseDataSource";
 
 const CONFIG: FirebaseWebConfig = {
@@ -346,5 +347,121 @@ describe("firebaseDataSource", () => {
     const headers = new Headers(init?.headers);
     expect(init?.method).toBe("POST");
     expect(headers.get("X-Admin-Passcode")).toBe("secret");
+  });
+
+  it("retries 502/503/504 and network errors via the shared retry wrapper, never 4xx", async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal("fetch", fetchMock);
+    const tracker = createApiWarmTracker();
+
+    const dataSource = createFirebaseDataSource({
+      config: CONFIG,
+      apiBaseUrl: API_BASE_URL,
+      apiWarmTracker: tracker,
+      apiRetry: {
+        maxAttempts: 4,
+        baseDelayMs: 1,
+        maxDelayMs: 5,
+        jitterRatio: 0,
+        sleep: async () => {},
+      },
+    });
+
+    const apiMeta = {
+      model: { kind: "stub", version: "stub-0", is_stub: true },
+      params_schema_version: "0.1.0-provisional",
+      rainfall_range: { min: 0, max: 150, unit: "mm/h" },
+      thresholds: {
+        metric: "overflow_rate_m3s",
+        unit: "m3/s",
+        warning_from: 0.001,
+        flood_from: 0.05,
+        provisional: true,
+      },
+      bounds: { south: -8.95, north: -8.0, west: 114.4, east: 115.75 },
+      max_points: 20,
+    };
+
+    // Network error -> 502 -> 503 -> 200
+    fetchMock
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce(jsonResponse({}, 502))
+      .mockResolvedValueOnce(jsonResponse({}, 503))
+      .mockResolvedValueOnce(jsonResponse(apiMeta, 200));
+
+    await expect(dataSource.getApiMeta()).resolves.toMatchObject({
+      max_points: 20,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(tracker.getSnapshot()).toBe("ready");
+
+    // 401/409/429 must NEVER retry
+    fetchMock.mockClear();
+    for (const status of [401, 409, 429]) {
+      fetchMock.mockResolvedValueOnce(
+        jsonResponse(
+          {
+            error: {
+              code:
+                status === 401
+                  ? "unauthorized"
+                  : status === 409
+                    ? "point_limit_reached"
+                    : "rate_limited",
+              message: "real answer",
+            },
+          },
+          status,
+        ),
+      );
+
+      await expect(
+        dataSource.createPoint(
+          {
+            name: "Jl. Test",
+            lat: -8.67,
+            lng: 115.19,
+            params: {
+              land_slope: 1.4,
+              catchment_area: 2.2,
+              channel_width: 1.2,
+              channel_roughness: 0.014,
+              channel_depth: 1.1,
+              imperviousness: 68,
+            },
+          },
+          "secret",
+        ),
+      ).rejects.toMatchObject({ status });
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("propagates caller AbortSignal cancellation without retrying", async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal("fetch", fetchMock);
+
+    fetchMock.mockImplementationOnce((_url, init) => {
+      return new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => {
+          reject(new DOMException("Aborted", "AbortError"));
+        });
+      });
+    });
+
+    const dataSource = createFirebaseDataSource({
+      config: CONFIG,
+      apiBaseUrl: API_BASE_URL,
+    });
+    const controller = new AbortController();
+    const pending = dataSource.predictWhatIf(60, undefined, {
+      signal: controller.signal,
+    });
+    controller.abort();
+
+    await expect(pending).rejects.toSatisfy((err: unknown) =>
+      isAbortError(err),
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

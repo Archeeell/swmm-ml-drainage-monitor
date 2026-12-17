@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   getDataSource,
+  isAbortError,
   type ApiMeta,
   type DataSource,
   type MonitoringPoint,
@@ -15,6 +16,7 @@ export interface MonitoringMapDataState {
   hasDemoData: boolean;
   lastUpdatedAt: string | null;
   retry: () => void;
+  retryApiMeta: () => void;
 }
 
 export function useMonitoringMapData(
@@ -29,11 +31,17 @@ export function useMonitoringMapData(
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
   const [retryCount, setRetryCount] = useState(0);
+  const [metaRetryCount, setMetaRetryCount] = useState(0);
 
   const retry = useCallback(() => {
     setIsLoading(true);
     setError(null);
     setRetryCount((count) => count + 1);
+    setMetaRetryCount((count) => count + 1);
+  }, []);
+
+  const retryApiMeta = useCallback(() => {
+    setMetaRetryCount((count) => count + 1);
   }, []);
 
   useEffect(() => {
@@ -53,15 +61,25 @@ export function useMonitoringMapData(
       },
     );
 
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [dataSource, retryCount]);
+
+  useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+
     void dataSource
-      .getApiMeta()
+      .getApiMeta({ signal: controller.signal })
       .then((meta) => {
         if (active) {
           setApiMeta(meta);
         }
       })
       .catch((err: unknown) => {
-        if (!active) return;
+        if (!active || isAbortError(err)) return;
         // Metadata only carries thresholds and limits. When the API host is
         // asleep or not deployed yet, keep showing live map data instead of
         // replacing the map with an error state.
@@ -70,9 +88,9 @@ export function useMonitoringMapData(
 
     return () => {
       active = false;
-      unsubscribe();
+      controller.abort();
     };
-  }, [dataSource, retryCount]);
+  }, [dataSource, metaRetryCount]);
 
   const hasDemoData = useMemo(() => {
     if (apiMeta?.model.is_stub) return true;
@@ -105,5 +123,6 @@ export function useMonitoringMapData(
     hasDemoData,
     lastUpdatedAt,
     retry,
+    retryApiMeta,
   };
 }

@@ -39,6 +39,10 @@ export class DataSourceError extends Error {
   }
 }
 
+export interface ApiRequestOptions {
+  signal?: AbortSignal;
+}
+
 export interface DataSource {
   readonly kind: "mock" | "firebase";
 
@@ -54,15 +58,17 @@ export interface DataSource {
 
   getReadings(pointId: string, range: HistoryRange): Promise<Reading[]>;
 
-  getApiMeta(): Promise<ApiMeta>;
+  getApiMeta(options?: ApiRequestOptions): Promise<ApiMeta>;
 
   predictWhatIf(
     rainfallIntensity: number,
     pointIds?: string[],
+    options?: ApiRequestOptions,
   ): Promise<WhatIfPredictResponse>;
 
   createPoint(
     input: CreatePointInput,
     passcode: string,
+    options?: ApiRequestOptions,
   ): Promise<CreatePointResponse>;
 }

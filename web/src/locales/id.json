@@ -71,6 +71,11 @@
     "unavailableTitle": "Data belum tersedia",
     "unavailableBody": "Gagal memuat titik pemantauan. Silakan coba lagi."
   },
+  "server": {
+    "waking": "Server sedang bangun, mencoba lagi otomatis…",
+    "failed": "Tidak dapat menghubungi server. Silakan coba lagi.",
+    "tryAgain": "Coba lagi"
+  },
   "sheet": {
     "label": "Panel detail titik",
     "resize": "Ubah ukuran panel",
@@ -126,6 +131,8 @@
     "rainfallLabel": "Intensitas hujan simulasi",
     "currentValue": "Saat ini: {{value}} mm/h",
     "predicting": "Menghitung prediksi...",
+    "wakingPending": "Server sedang bangun, menunggu prediksi…",
+    "error": "Gagal menghitung prediksi.",
     "outOfRangeWarning": "Nilai curah hujan di luar rentang latih model ({{min}}–{{max}} mm/h). Tidak ada prediksi tersedia.",
     "simulationBanner": "Mode simulasi aktif",
     "simulationBannerHint": "Prediksi yang ditampilkan berdasarkan intensitas hujan {{rainfall}} mm/h, bukan data langsung.",

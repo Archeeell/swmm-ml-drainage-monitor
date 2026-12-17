@@ -71,6 +71,11 @@
     "unavailableTitle": "Data unavailable",
     "unavailableBody": "Could not load monitoring points. Please try again."
   },
+  "server": {
+    "waking": "Server is waking up, retrying automatically…",
+    "failed": "Could not reach the server. Please try again.",
+    "tryAgain": "Try again"
+  },
   "sheet": {
     "label": "Point details panel",
     "resize": "Resize panel",
@@ -126,6 +131,8 @@
     "rainfallLabel": "Simulated rainfall intensity",
     "currentValue": "Current: {{value}} mm/h",
     "predicting": "Computing prediction...",
+    "wakingPending": "Server waking up, waiting for prediction…",
+    "error": "Could not compute prediction.",
     "outOfRangeWarning": "Rainfall value is outside the model training range ({{min}}–{{max}} mm/h). No prediction available.",
     "simulationBanner": "Simulation mode active",
     "simulationBannerHint": "Predictions shown are based on {{rainfall}} mm/h rainfall intensity, not live data.",
