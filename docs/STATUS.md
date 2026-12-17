@@ -2,10 +2,10 @@
 
 Handoff file between agent sessions. **Overwrite the "Current state" sections at the end of every session.** Keep it short.
 
-Last updated: 2026-12-14 by: Claude Code
+Last updated: 2026-12-16 by: Antigravity Agent
 
 ## Current milestone
-M3 - What-if (POST /predict, F4 slider). M3-01 and M3-02 merged to main.
+M3 - What-if (`POST /predict`, F4 slider, cold-start UX). M3-01, M3-02, and M3-04 merged to main.
 
 ## Done
 - Project docs created: AGENTS.md, CLAUDE.md, GEMINI.md, PRD.md, ARCHITECTURE.md, DESIGN.md, docs/ROADMAP.md, docs/STATUS.md, docs/API-CONTRACT.md, docs/DATA-MODEL.md (**M0-01**).
@@ -34,16 +34,16 @@ M3 - What-if (POST /predict, F4 slider). M3-01 and M3-02 merged to main.
 - **M2-08** (branch `feat/m2-08-api-skeleton`): implemented FastAPI skeleton with `GET /health` (already existed), `GET /meta`, `GET /points`, CORS from `ALLOWED_ORIGINS`. `/meta` returns model info, params schema version, rainfall range, thresholds, Bali bounds, and `MAX_POINTS` from env (default 20). `/points` uses a `PointsRepository` dependency seam (`get_points_repository`) with a `_MockPointsRepository` for tests (no Firebase credentials required). Backend loads `backend/.env` for local credential resolution. Verified: `ruff` clean, `pytest` 79/79 (incl. new `test_meta.py`, `test_points.py`).
 - **M3-01** (branch `feat/m3-01-predict`, merged to `main` at `d789365`): implemented `POST /predict` endpoint with request/response validation, `out_of_range` flag when rainfall exceeds training max, optional `point_ids` filter, and 6 test cases (in-range, out-of-range, filters, edge cases). Integrated `predict_router` into `main.py`. Backend gates: `ruff` clean, `pytest` 85/85 passed.
 - **M3-02** (branch `feat/m3-02-whatif-slider`, merged to `main` at `a19ad3e`): implemented F4 what-if slider with `useWhatIf` hook (debounced API calls ~300ms, in-flight cancellation, `out_of_range` handling), `WhatIfSlider` (bounded to training range, accessible native input), `SimulationBanner` (shown at map top with reset button), `WhatIfPanel` (integrated into `PointDetail`, auto-starts at 50 mm/h), `Label` and `Slider` UI components (native HTML range input with Tailwind styling). What-if predictions applied as overlay on live map data (never writes to Firestore). Added i18n keys for what-if feature (EN/ID). Integrated into `App.tsx` with `useWhatIf` hook, `displayPoints` with `applyPredictions`, passed to `PointPanel`. Web gates: `lint` clean, `typecheck` passed, `build` succeeded, `test` 71/71 passed.
+- **M3-04** (`feat/m3-04-cold-start`, merged to `main`): implemented shared API cold-start retry/timeout wrapper (`web/src/data/apiRetry.ts`) with exponential backoff + jitter (max 4 attempts, 15s attempt timeout; retries only network errors, timeouts, and 502/503/504, never 4xx), pure `idle | waking | ready | failed` state derivation (`waking` after 3s pending/retrying) + `useApiWarmState` hook, `ServerWakingBanner` matching Figma Make `DashboardBanners` (`role="status"`/`aria-live="polite"` informational banner while waking, `role="alert"` + manual "Try again" button on failure), mock cold-start simulation (`VITE_MOCK_COLD_START_MS`, `VITE_MOCK_COLD_START_FAIL_ATTEMPTS` in `web/.env.example`), and non-blocking what-if integration (keeps last successful prediction visible while waking, pending state on slider, cancels in-flight requests on slider change/unmount, reusable by `POST /points`). Verified: `lint`, `typecheck`, `build`, `test` (17 files / 97 tests), and Playwright browser check in EN/ID at 375px and 1280px.
 
 ## In progress
 - None
 
 ## Branches awaiting merge
-- None (M3-01 and M3-02 merged and deleted)
+- None
 
 ## Next
 - Start M3-03: add `ModelPredictor` (joblib/xgboost) behind `MODEL_KIND` env var; load model once at startup; add contract test using the first model (due Dec 15)
-- Start M3-04: cold-start UX ("server waking up" banner, automatic retry with backoff)
 - Firestore now has `latest`, one reading per demo point, and `meta/system` from the worker (all stub-flagged), so firebase mode shows statuses instead of `unknown`.
 - `GET /meta`, `GET /points`, and `POST /predict` (M3-01) are now implemented; firebase mode uses live API for these endpoints.
 - F4 what-if slider (M3-02) is now live: adjust rainfall to see predicted impact, with debounced calls and simulation banner.

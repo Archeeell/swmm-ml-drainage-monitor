@@ -11,6 +11,8 @@ const buttonVariants = cva(
         outline:
           "border border-border bg-card text-foreground hover:bg-accent hover:text-accent-foreground",
         ghost: "hover:bg-accent hover:text-accent-foreground",
+        danger:
+          "border border-status-flood-border bg-card text-status-flood hover:bg-status-flood-soft focus-visible:ring-status-flood",
       },
       size: {
         default: "h-9 px-4 py-2",

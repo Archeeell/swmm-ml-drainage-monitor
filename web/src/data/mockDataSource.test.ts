@@ -1,11 +1,13 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   BALI_BOUNDS,
   DataSourceError,
   RAINFALL_RANGE,
+  createApiWarmTracker,
   createMockDataSource,
   getDataSource,
   isWithinBounds,
+  readMockColdStartConfig,
   resolveDataSourceKind,
   type MonitoringPoint,
   type SystemMeta,
@@ -176,5 +178,102 @@ describe("mockDataSource", () => {
     expect(resolveDataSourceKind("firebase")).toBe("firebase");
     expect(getDataSource("mock").kind).toBe("mock");
     expect(getDataSource("firebase").kind).toBe("firebase");
+  });
+
+  it("parses cold-start env configuration safely", () => {
+    expect(readMockColdStartConfig({})).toEqual({
+      coldStartMs: 0,
+      coldStartFailAttempts: 0,
+    });
+    expect(
+      readMockColdStartConfig({
+        VITE_MOCK_COLD_START_MS: "4500",
+        VITE_MOCK_COLD_START_FAIL_ATTEMPTS: "2",
+      }),
+    ).toEqual({
+      coldStartMs: 4500,
+      coldStartFailAttempts: 2,
+    });
+    expect(
+      readMockColdStartConfig({
+        VITE_MOCK_COLD_START_MS: "-100",
+        VITE_MOCK_COLD_START_FAIL_ATTEMPTS: "abc",
+      }),
+    ).toEqual({
+      coldStartMs: 0,
+      coldStartFailAttempts: 0,
+    });
+  });
+
+  describe("cold-start simulation", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("delays the first mock API call, enters waking after 3s, and keeps subsequent calls fast", async () => {
+      vi.useFakeTimers();
+      const tracker = createApiWarmTracker({ wakingThresholdMs: 3000 });
+      const ds = createMockDataSource({
+        now: fixedNow,
+        coldStartMs: 4000,
+        apiWarmTracker: tracker,
+      });
+
+      const metaPromise = ds.getApiMeta();
+      expect(tracker.getSnapshot()).toBe("idle");
+
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(tracker.getSnapshot()).toBe("waking");
+
+      await vi.advanceTimersByTimeAsync(1000);
+      await expect(metaPromise).resolves.toMatchObject({ max_points: 20 });
+      expect(tracker.getSnapshot()).toBe("ready");
+
+      // Second call runs immediately without cold-start delay
+      await expect(ds.predictWhatIf(60)).resolves.toMatchObject({
+        rainfall_intensity: 60,
+        out_of_range: false,
+      });
+    });
+
+    it("fails the first N mock API attempts with 503 before recovering or failing", async () => {
+      const tracker = createApiWarmTracker();
+      const ds = createMockDataSource({
+        now: fixedNow,
+        coldStartMs: 0,
+        coldStartFailAttempts: 2,
+        apiWarmTracker: tracker,
+        apiRetry: {
+          maxAttempts: 4,
+          baseDelayMs: 1,
+          maxDelayMs: 5,
+          jitterRatio: 0,
+          sleep: async () => {},
+        },
+      });
+
+      await expect(ds.getApiMeta()).resolves.toMatchObject({ max_points: 20 });
+      expect(tracker.getSnapshot()).toBe("ready");
+
+      const failingTracker = createApiWarmTracker();
+      const failingDs = createMockDataSource({
+        now: fixedNow,
+        coldStartMs: 0,
+        coldStartFailAttempts: 5,
+        apiWarmTracker: failingTracker,
+        apiRetry: {
+          maxAttempts: 3,
+          baseDelayMs: 1,
+          maxDelayMs: 5,
+          jitterRatio: 0,
+          sleep: async () => {},
+        },
+      });
+
+      await expect(failingDs.getApiMeta()).rejects.toMatchObject({
+        status: 503,
+      });
+      expect(failingTracker.getSnapshot()).toBe("failed");
+    });
   });
 });

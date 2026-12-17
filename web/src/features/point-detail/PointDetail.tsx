@@ -38,6 +38,7 @@ export interface PointDetailProps {
   thresholds?: ThresholdsConfig | null;
   dataSource?: DataSource;
   whatIf?: UseWhatIfResult;
+  isApiWaking?: boolean;
   variant: PanelVariant;
   sheetSnap?: SheetSnap;
   onClose: () => void;
@@ -56,6 +57,7 @@ export function PointDetail({
   thresholds,
   dataSource,
   whatIf,
+  isApiWaking = false,
   variant,
   sheetSnap = "half",
   onClose,
@@ -292,7 +294,16 @@ export function PointDetail({
             variant={variant}
           />
 
-          {whatIf && <WhatIfPanel whatIf={whatIf} className={cn("mt-4", inset)} />}
+          {whatIf && (
+            <WhatIfPanel
+              whatIf={whatIf}
+              isApiWaking={isApiWaking}
+              defaultRainfall={
+                latest ? Math.round(latest.rainfall_intensity) : 50
+              }
+              className={cn("mt-4", inset)}
+            />
+          )}
 
           <ParamList params={point.params} className={cn("mt-6", gutter)} />
         </>

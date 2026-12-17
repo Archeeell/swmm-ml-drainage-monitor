@@ -1,4 +1,16 @@
-import { DataSourceError, type DataSource } from "@/data/DataSource";
+import {
+  DataSourceError,
+  type ApiRequestOptions,
+  type DataSource,
+} from "@/data/DataSource";
+import {
+  defaultApiWarmTracker,
+  executeApiWithRetry,
+  registerDataSourceWarmTracker,
+  sleepWithSignal,
+  type ApiRetryOptions,
+  type ApiWarmTracker,
+} from "@/data/apiRetry";
 import {
   ApiMetaSchema,
   BALI_BOUNDS,
@@ -295,8 +307,46 @@ function clonePoints(points: readonly MonitoringPoint[]): MonitoringPoint[] {
   return points.map((p) => MonitoringPointSchema.parse(structuredClone(p)));
 }
 
+export interface MockColdStartConfig {
+  coldStartMs: number;
+  coldStartFailAttempts: number;
+}
+
+function parseNonNegativeInt(raw?: string): number {
+  if (raw === undefined || raw.trim().length === 0) {
+    return 0;
+  }
+  const parsed = Number.parseInt(raw, 10);
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    return 0;
+  }
+  return parsed;
+}
+
+export function readMockColdStartConfig(
+  env: {
+    readonly VITE_MOCK_COLD_START_MS?: string;
+    readonly VITE_MOCK_COLD_START_FAIL_ATTEMPTS?: string;
+  } = import.meta.env,
+): MockColdStartConfig {
+  return {
+    coldStartMs: parseNonNegativeInt(env.VITE_MOCK_COLD_START_MS),
+    coldStartFailAttempts: parseNonNegativeInt(
+      env.VITE_MOCK_COLD_START_FAIL_ATTEMPTS,
+    ),
+  };
+}
+
 export interface MockDataSourceOptions {
   now?: () => Date;
+  /** Delay (ms) before the mock API finishes waking up. 0 disables it. */
+  coldStartMs?: number;
+  /** Number of initial mock API attempts to fail with 503 before succeeding. */
+  coldStartFailAttempts?: number;
+  /** Override API retry policy (primarily for tests). */
+  apiRetry?: Omit<ApiRetryOptions, "signal" | "tracker">;
+  /** Override the shared cold-start state tracker (primarily for tests). */
+  apiWarmTracker?: ApiWarmTracker;
 }
 
 export function createMockDataSource(
@@ -304,6 +354,49 @@ export function createMockDataSource(
 ): DataSource {
   const getNow = options.now ?? (() => new Date());
   const initNow = getNow();
+  const envColdStart = readMockColdStartConfig();
+  const coldStartMs = Math.max(
+    0,
+    options.coldStartMs ?? envColdStart.coldStartMs,
+  );
+  let remainingFailAttempts = Math.max(
+    0,
+    options.coldStartFailAttempts ?? envColdStart.coldStartFailAttempts,
+  );
+  let isMockServerWarm = coldStartMs === 0 && remainingFailAttempts === 0;
+  const tracker = options.apiWarmTracker ?? defaultApiWarmTracker;
+  const apiRetry = options.apiRetry;
+
+  function runMockApiCall<T>(
+    operation: () => T,
+    requestOptions?: ApiRequestOptions,
+  ): Promise<T> {
+    return executeApiWithRetry(
+      async ({ signal }) => {
+        if (!isMockServerWarm) {
+          if (coldStartMs > 0) {
+            await sleepWithSignal(coldStartMs, signal);
+          }
+          if (remainingFailAttempts > 0) {
+            remainingFailAttempts -= 1;
+            throw new DataSourceError(
+              "internal_error",
+              "Mock server is waking up (simulated 503)",
+              undefined,
+              503,
+            );
+          }
+          isMockServerWarm = true;
+        }
+        return operation();
+      },
+      {
+        ...apiRetry,
+        tracker,
+        signal: requestOptions?.signal,
+      },
+    );
+  }
 
   let points: MonitoringPoint[] = buildInitialPoints(initNow);
   const readingsByPoint = new Map<string, Reading[]>();
@@ -328,7 +421,7 @@ export function createMockDataSource(
     }
   }
 
-  return {
+  const dataSource: DataSource = {
     kind: "mock",
 
     subscribePoints(onData) {
@@ -367,193 +460,191 @@ export function createMockDataSource(
       return Promise.resolve(filtered);
     },
 
-    getApiMeta(): Promise<ApiMeta> {
-      const meta = ApiMetaSchema.parse({
-        model: MOCK_MODEL_INFO,
-        params_schema_version: PARAMS_SCHEMA_VERSION,
-        rainfall_range: RAINFALL_RANGE,
-        thresholds: MOCK_THRESHOLDS,
-        bounds: BALI_BOUNDS,
-        max_points: MOCK_MAX_POINTS,
-      });
-      return Promise.resolve(meta);
+    getApiMeta(options?: ApiRequestOptions): Promise<ApiMeta> {
+      return runMockApiCall(
+        () =>
+          ApiMetaSchema.parse({
+            model: MOCK_MODEL_INFO,
+            params_schema_version: PARAMS_SCHEMA_VERSION,
+            rainfall_range: RAINFALL_RANGE,
+            thresholds: MOCK_THRESHOLDS,
+            bounds: BALI_BOUNDS,
+            max_points: MOCK_MAX_POINTS,
+          }),
+        options,
+      );
     },
 
     predictWhatIf(
       rainfallIntensity: number,
       pointIds?: string[],
+      options?: ApiRequestOptions,
     ): Promise<WhatIfPredictResponse> {
-      const parsedRequest = WhatIfPredictRequestSchema.safeParse({
-        rainfall_intensity: rainfallIntensity,
-        ...(pointIds !== undefined ? { point_ids: pointIds } : {}),
-      });
-      if (!parsedRequest.success) {
-        return Promise.reject(
-          new DataSourceError(
+      return runMockApiCall(() => {
+        const parsedRequest = WhatIfPredictRequestSchema.safeParse({
+          rainfall_intensity: rainfallIntensity,
+          ...(pointIds !== undefined ? { point_ids: pointIds } : {}),
+        });
+        if (!parsedRequest.success) {
+          throw new DataSourceError(
             "validation_error",
             "Invalid rainfall intensity",
             { rainfall_intensity: "validation_error" },
             422,
-          ),
-        );
-      }
+          );
+        }
 
-      const computedAt = getNow().toISOString();
-      const outOfRange =
-        rainfallIntensity < RAINFALL_RANGE.min ||
-        rainfallIntensity > RAINFALL_RANGE.max;
+        const computedAt = getNow().toISOString();
+        const outOfRange =
+          rainfallIntensity < RAINFALL_RANGE.min ||
+          rainfallIntensity > RAINFALL_RANGE.max;
 
-      if (outOfRange) {
-        return Promise.resolve(
-          WhatIfPredictResponseSchema.parse({
+        if (outOfRange) {
+          return WhatIfPredictResponseSchema.parse({
             rainfall_intensity: rainfallIntensity,
             out_of_range: true,
             model: MOCK_MODEL_INFO,
             computed_at: computedAt,
             predictions: [],
-          }),
+          });
+        }
+
+        const idFilter = pointIds ? new Set(pointIds) : null;
+        const targetPoints = points.filter(
+          (p) => p.is_active && (!idFilter || idFilter.has(p.id)),
         );
-      }
 
-      const idFilter = pointIds ? new Set(pointIds) : null;
-      const targetPoints = points.filter(
-        (p) => p.is_active && (!idFilter || idFilter.has(p.id)),
-      );
+        const predictions = targetPoints.map((p) => {
+          const rate = stubPredictOverflowRate(p.params, rainfallIntensity);
+          return {
+            point_id: p.id,
+            overflow_rate_m3s: rate,
+            status: stubOverflowToStatus(rate),
+          };
+        });
 
-      const predictions = targetPoints.map((p) => {
-        const rate = stubPredictOverflowRate(p.params, rainfallIntensity);
-        return {
-          point_id: p.id,
-          overflow_rate_m3s: rate,
-          status: stubOverflowToStatus(rate),
-        };
-      });
-
-      return Promise.resolve(
-        WhatIfPredictResponseSchema.parse({
+        return WhatIfPredictResponseSchema.parse({
           rainfall_intensity: rainfallIntensity,
           out_of_range: false,
           model: MOCK_MODEL_INFO,
           computed_at: computedAt,
           predictions,
-        }),
-      );
+        });
+      }, options);
     },
 
     createPoint(
       input: CreatePointInput,
       passcode: string,
+      options?: ApiRequestOptions,
     ): Promise<CreatePointResponse> {
-      if (!passcode.trim() || passcode.trim() === "wrong") {
-        return Promise.reject(
-          new DataSourceError(
+      return runMockApiCall(() => {
+        if (!passcode.trim() || passcode.trim() === "wrong") {
+          throw new DataSourceError(
             "unauthorized",
             "Invalid admin passcode",
             undefined,
             401,
-          ),
-        );
-      }
+          );
+        }
 
-      if (points.length >= MOCK_MAX_POINTS) {
-        return Promise.reject(
-          new DataSourceError(
+        if (points.length >= MOCK_MAX_POINTS) {
+          throw new DataSourceError(
             "point_limit_reached",
             "Point limit reached",
             undefined,
             409,
-          ),
-        );
-      }
-
-      const parsedInput = CreatePointInputSchema.safeParse(input);
-      if (!parsedInput.success) {
-        const fields: Record<string, string> = {};
-        for (const issue of parsedInput.error.issues) {
-          const path = issue.path.join(".");
-          if (path) {
-            fields[path] = "out_of_range";
-          }
+          );
         }
-        return Promise.reject(
-          new DataSourceError(
+
+        const parsedInput = CreatePointInputSchema.safeParse(input);
+        if (!parsedInput.success) {
+          const fields: Record<string, string> = {};
+          for (const issue of parsedInput.error.issues) {
+            const path = issue.path.join(".");
+            if (path) {
+              fields[path] = "out_of_range";
+            }
+          }
+          throw new DataSourceError(
             "validation_error",
             "Point parameters validation failed",
             fields,
             422,
-          ),
-        );
-      }
+          );
+        }
 
-      if (!isWithinBounds(parsedInput.data.lat, parsedInput.data.lng, BALI_BOUNDS)) {
-        return Promise.reject(
-          new DataSourceError(
+        if (
+          !isWithinBounds(parsedInput.data.lat, parsedInput.data.lng, BALI_BOUNDS)
+        ) {
+          throw new DataSourceError(
             "out_of_bounds",
             "Coordinates must be inside Bali",
             { lat: "out_of_bounds", lng: "out_of_bounds" },
             422,
-          ),
+          );
+        }
+
+        const nowIso = getNow().toISOString();
+        const newId = `demo-denpasar-${String(points.length + 1).padStart(2, "0")}`;
+        const initialRainfall = 10.0;
+        const rate = stubPredictOverflowRate(
+          parsedInput.data.params,
+          initialRainfall,
         );
-      }
+        const status = stubOverflowToStatus(rate);
 
-      const nowIso = getNow().toISOString();
-      const newId = `demo-denpasar-${String(points.length + 1).padStart(2, "0")}`;
-      const initialRainfall = 10.0;
-      const rate = stubPredictOverflowRate(
-        parsedInput.data.params,
-        initialRainfall,
-      );
-      const status = stubOverflowToStatus(rate);
-
-      const createdPoint = MonitoringPointSchema.parse({
-        id: newId,
-        name: parsedInput.data.name,
-        lat: parsedInput.data.lat,
-        lng: parsedInput.data.lng,
-        params: parsedInput.data.params,
-        is_active: true,
-        is_demo: true,
-        is_stub: true,
-        created_at: nowIso,
-        latest: {
-          rainfall_intensity: initialRainfall,
-          overflow_rate_m3s: rate,
-          status,
-          updated_at: nowIso,
-          model_version: MOCK_MODEL_INFO.version,
+        const createdPoint = MonitoringPointSchema.parse({
+          id: newId,
+          name: parsedInput.data.name,
+          lat: parsedInput.data.lat,
+          lng: parsedInput.data.lng,
+          params: parsedInput.data.params,
+          is_active: true,
+          is_demo: true,
           is_stub: true,
-        },
-      });
+          created_at: nowIso,
+          latest: {
+            rainfall_intensity: initialRainfall,
+            overflow_rate_m3s: rate,
+            status,
+            updated_at: nowIso,
+            model_version: MOCK_MODEL_INFO.version,
+            is_stub: true,
+          },
+        });
 
-      points = [...points, createdPoint];
-      readingsByPoint.set(newId, [
-        ReadingSchema.parse({
-          id: `${newId}-r-1`,
-          t: nowIso,
-          rainfall_intensity: initialRainfall,
-          overflow_rate_m3s: rate,
-          status,
-          model_version: MOCK_MODEL_INFO.version,
-          is_stub: true,
-          source: "live",
-        }),
-      ]);
+        points = [...points, createdPoint];
+        readingsByPoint.set(newId, [
+          ReadingSchema.parse({
+            id: `${newId}-r-1`,
+            t: nowIso,
+            rainfall_intensity: initialRainfall,
+            overflow_rate_m3s: rate,
+            status,
+            model_version: MOCK_MODEL_INFO.version,
+            is_stub: true,
+            source: "live",
+          }),
+        ]);
 
-      systemMeta = SystemMetaSchema.parse({
-        ...systemMeta,
-        last_worker_run: nowIso,
-      });
+        systemMeta = SystemMetaSchema.parse({
+          ...systemMeta,
+          last_worker_run: nowIso,
+        });
 
-      notifyPoints();
+        notifyPoints();
 
-      return Promise.resolve(
-        CreatePointResponseSchema.parse({
+        return CreatePointResponseSchema.parse({
           id: newId,
           point: createdPoint,
-        }),
-      );
+        });
+      }, options);
     },
   };
+
+  registerDataSourceWarmTracker(dataSource, tracker);
+  return dataSource;
 }
 
 export const mockDataSource: DataSource = createMockDataSource();

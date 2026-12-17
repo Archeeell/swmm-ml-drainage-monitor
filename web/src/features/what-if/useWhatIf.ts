@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isAbortError } from "@/data/apiRetry";
 import type { DataSource } from "@/data/DataSource";
 import type { MonitoringPoint, WhatIfPredictResponse } from "@/data/schemas";
 
@@ -13,6 +14,7 @@ export interface WhatIfState {
 export interface UseWhatIfResult extends WhatIfState {
   startSimulation: (rainfall: number) => void;
   updateRainfall: (rainfall: number) => void;
+  retry: () => void;
   resetSimulation: () => void;
   applyPredictions: (points: MonitoringPoint[]) => MonitoringPoint[];
 }
@@ -25,7 +27,8 @@ const DEBOUNCE_MS = 300;
  * Rules:
  * - Never writes to Firestore (what-if is ephemeral)
  * - Debounces predict calls by ~300ms
- * - Cancels in-flight requests when new rainfall value arrives
+ * - Cancels in-flight requests on unmount and when the slider value changes
+ * - Keeps the last successful predictions visible while pending/waking
  * - Handles out_of_range from backend (no predictions shown)
  */
 export function useWhatIf(dataSource: DataSource): UseWhatIfResult {
@@ -37,6 +40,8 @@ export function useWhatIf(dataSource: DataSource): UseWhatIfResult {
     error: null,
   });
 
+  const isActiveRef = useRef(false);
+  const rainfallRef = useRef<number | null>(null);
   const debounceTimerRef = useRef<number | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const lastRequestIdRef = useRef(0);
@@ -57,15 +62,16 @@ export function useWhatIf(dataSource: DataSource): UseWhatIfResult {
       cancelPendingRequest();
 
       const requestId = ++lastRequestIdRef.current;
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+
       setState((prev) => ({ ...prev, isLoading: true, error: null }));
 
-      abortControllerRef.current = new AbortController();
-
       dataSource
-        .predictWhatIf(rainfall)
+        .predictWhatIf(rainfall, undefined, { signal: controller.signal })
         .then((response) => {
-          // Only apply if this is still the latest request
           if (requestId === lastRequestIdRef.current) {
+            abortControllerRef.current = null;
             setState((prev) => ({
               ...prev,
               predictions: response,
@@ -75,17 +81,18 @@ export function useWhatIf(dataSource: DataSource): UseWhatIfResult {
           }
         })
         .catch((error: unknown) => {
-          // Only set error if this is still the latest request and not aborted
           if (
             requestId === lastRequestIdRef.current &&
-            error instanceof Error &&
-            error.name !== "AbortError"
+            !controller.signal.aborted &&
+            !isAbortError(error)
           ) {
+            abortControllerRef.current = null;
+            const normalized =
+              error instanceof Error ? error : new Error("Prediction failed");
             setState((prev) => ({
               ...prev,
-              predictions: null,
               isLoading: false,
-              error,
+              error: normalized,
             }));
           }
         });
@@ -93,8 +100,21 @@ export function useWhatIf(dataSource: DataSource): UseWhatIfResult {
     [dataSource, cancelPendingRequest],
   );
 
+  const scheduleDebouncedPredict = useCallback(
+    (rainfall: number) => {
+      cancelPendingRequest();
+      debounceTimerRef.current = window.setTimeout(() => {
+        debounceTimerRef.current = null;
+        predict(rainfall);
+      }, DEBOUNCE_MS);
+    },
+    [cancelPendingRequest, predict],
+  );
+
   const startSimulation = useCallback(
     (rainfall: number) => {
+      isActiveRef.current = true;
+      rainfallRef.current = rainfall;
       setState({
         isActive: true,
         rainfallIntensity: rainfall,
@@ -109,27 +129,34 @@ export function useWhatIf(dataSource: DataSource): UseWhatIfResult {
 
   const updateRainfall = useCallback(
     (rainfall: number) => {
-      if (!state.isActive) {
+      if (!isActiveRef.current) {
         return;
       }
 
+      rainfallRef.current = rainfall;
       setState((prev) => ({
         ...prev,
         rainfallIntensity: rainfall,
         isLoading: true,
+        error: null,
       }));
 
-      cancelPendingRequest();
-
-      debounceTimerRef.current = window.setTimeout(() => {
-        debounceTimerRef.current = null;
-        predict(rainfall);
-      }, DEBOUNCE_MS);
+      scheduleDebouncedPredict(rainfall);
     },
-    [state.isActive, predict, cancelPendingRequest],
+    [scheduleDebouncedPredict],
   );
 
+  const retry = useCallback(() => {
+    if (!isActiveRef.current || rainfallRef.current === null) {
+      return;
+    }
+    predict(rainfallRef.current);
+  }, [predict]);
+
   const resetSimulation = useCallback(() => {
+    isActiveRef.current = false;
+    rainfallRef.current = null;
+    lastRequestIdRef.current += 1;
     cancelPendingRequest();
     setState({
       isActive: false,
@@ -140,9 +167,10 @@ export function useWhatIf(dataSource: DataSource): UseWhatIfResult {
     });
   }, [cancelPendingRequest]);
 
-  // Cleanup on unmount
+  // Cancel pending timers and in-flight requests on unmount
   useEffect(() => {
     return () => {
+      lastRequestIdRef.current += 1;
       cancelPendingRequest();
     };
   }, [cancelPendingRequest]);
@@ -186,6 +214,7 @@ export function useWhatIf(dataSource: DataSource): UseWhatIfResult {
     ...state,
     startSimulation,
     updateRainfall,
+    retry,
     resetSimulation,
     applyPredictions,
   };

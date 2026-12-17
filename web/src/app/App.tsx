@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState, type CSSProperties } from "react";
 import { DashboardHeader } from "@/components/DashboardHeader";
-import type { DataSource } from "@/data";
+import { ServerWakingBanner } from "@/components/ServerWakingBanner";
+import { useApiWarmState, type DataSource } from "@/data";
 import { DrainageMap } from "@/features/map/DrainageMap";
 import { MapLegend, MapLegendChip } from "@/features/map/MapLegend";
 import { useMonitoringMapData } from "@/features/map/useMonitoringMapData";
@@ -27,13 +28,26 @@ export function App({ dataSource }: AppProps = {}) {
     hasDemoData,
     lastUpdatedAt,
     retry,
+    retryApiMeta,
   } = useMonitoringMapData(dataSource);
 
+  const apiWarmState = useApiWarmState(activeDataSource);
   const whatIf = useWhatIf(activeDataSource);
   const displayPoints = useMemo(
     () => whatIf.applyPredictions(points),
     [whatIf, points],
   );
+
+  const handleApiRetry = useCallback(() => {
+    if (whatIf.isActive && whatIf.error !== null) {
+      whatIf.retry();
+      if (apiMeta === null) {
+        retryApiMeta();
+      }
+      return;
+    }
+    retryApiMeta();
+  }, [whatIf, apiMeta, retryApiMeta]);
 
   const [selectedPointId, setSelectedPointId] = useState<string | null>(null);
   const [legendExpanded, setLegendExpanded] = useState(false);
@@ -102,6 +116,8 @@ export function App({ dataSource }: AppProps = {}) {
         lastUpdatedAt={lastUpdatedAt}
       />
 
+      <ServerWakingBanner status={apiWarmState} onRetry={handleApiRetry} />
+
       <main ref={mainRef} className="relative min-h-0 flex-1">
         {whatIf.isActive && whatIf.rainfallIntensity !== null && (
           <SimulationBanner
@@ -147,6 +163,7 @@ export function App({ dataSource }: AppProps = {}) {
           thresholds={apiMeta?.thresholds}
           dataSource={activeDataSource}
           whatIf={whatIf}
+          isApiWaking={apiWarmState === "waking"}
           onClosePoint={handleClosePoint}
           onRetry={retry}
           sheetSnap={sheetSnap}

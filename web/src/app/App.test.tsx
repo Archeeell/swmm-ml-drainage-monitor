@@ -1,9 +1,16 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import i18next from "i18next";
 import { I18nextProvider } from "react-i18next";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "@/app/App";
 import {
+  createApiWarmTracker,
   createMockDataSource,
   type DataSource,
   type MonitoringPoint,
@@ -47,6 +54,10 @@ describe("App dashboard M1-01..M1-04", () => {
   beforeEach(() => {
     window.localStorage.clear();
     setViewportWidth(1280);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it("renders map, demo badge, legend, and toggles language ID <-> EN", async () => {
@@ -236,6 +247,59 @@ describe("App dashboard M1-01..M1-04", () => {
       expect(screen.queryByText("Map data unavailable")).not.toBeInTheDocument();
       expect(screen.getByText("Select a point on the map")).toBeInTheDocument();
     });
+  });
+
+  it("shows ServerWakingBanner during cold start without blocking the live map and allows manual retry", async () => {
+    vi.useFakeTimers();
+    const tracker = createApiWarmTracker({ wakingThresholdMs: 3000 });
+    const coldMock = createMockDataSource({
+      coldStartMs: 0,
+      coldStartFailAttempts: 4,
+      apiWarmTracker: tracker,
+      apiRetry: {
+        maxAttempts: 4,
+        baseDelayMs: 1200,
+        maxDelayMs: 1200,
+        jitterRatio: 0,
+      },
+    });
+
+    renderApp("en", coldMock);
+
+    // Live map points are visible immediately even while API is retrying
+    expect(
+      screen.getByRole("button", {
+        name: /Jl\. Imam Bonjol - Tukad Badung, /i,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Server is waking up, retrying automatically…"),
+    ).not.toBeInTheDocument();
+
+    // After 3 seconds of pending/retrying, waking banner appears
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Server is waking up, retrying automatically…",
+    );
+
+    // Exhaust remaining retry attempts (total 3 * 1200ms = 3600ms)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Could not reach the server. Please try again.",
+    );
+
+    // Clicking Try again retries getApiMeta and recovers (since remainingFailAttempts === 0)
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+      await Promise.resolve();
+    });
+    expect(
+      screen.queryByText("Could not reach the server. Please try again."),
+    ).not.toBeInTheDocument();
   });
 
   it("merges Tailwind utility classes cleanly", () => {
