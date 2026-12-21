@@ -250,7 +250,7 @@ def test_api_meta_and_predict_with_real_model(monkeypatch: pytest.MonkeyPatch) -
 
     try:
         with TestClient(app) as client:
-            meta = client.get("/api/v1/meta")
+            meta = client.get("/v1/meta")
             assert meta.status_code == 200
             meta_body = meta.json()
             assert meta_body["model"]["kind"] == "model"
@@ -258,7 +258,7 @@ def test_api_meta_and_predict_with_real_model(monkeypatch: pytest.MonkeyPatch) -
             assert meta_body["model"]["architecture"] == "B_shared"
 
             # Scalar what-if expands to a 6h centered design storm
-            resp = client.post("/api/v1/predict", json={"rainfall_intensity": 60})
+            resp = client.post("/v1/predict", json={"rainfall_intensity": 60})
             assert resp.status_code == 200
             body = resp.json()
             assert body["out_of_range"] is False
@@ -272,7 +272,7 @@ def test_api_meta_and_predict_with_real_model(monkeypatch: pytest.MonkeyPatch) -
 
             # Explicit hourly series
             resp_h = client.post(
-                "/api/v1/predict",
+                "/v1/predict",
                 json={"hourly_rainfall_mm": SAMPLE_HOURLY_6H},
             )
             assert resp_h.status_code == 200

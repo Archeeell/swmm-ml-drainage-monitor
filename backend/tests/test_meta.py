@@ -8,7 +8,7 @@ client = TestClient(app)
 
 
 def test_meta() -> None:
-    response = client.get("/api/v1/meta")
+    response = client.get("/v1/meta")
     assert response.status_code == 200
     data = response.json()
 
