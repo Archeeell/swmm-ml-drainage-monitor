@@ -304,6 +304,7 @@ export function HistoryChart({
                   tickLine={false}
                 />
                 <Tooltip
+                  separator=": "
                   labelFormatter={labelFormatter}
                   formatter={(value) => [
                     `${formatRate(Number(value), language)} ${t("units.overflowRate")}`,

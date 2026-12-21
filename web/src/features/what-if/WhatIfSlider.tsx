@@ -30,6 +30,7 @@ export function WhatIfSlider({
   disabled = false,
 }: WhatIfSliderProps) {
   const { t, i18n } = useTranslation();
+  const activeLanguage = i18n.resolvedLanguage ?? i18n.language;
 
   const handleValueChange = (values: number[]) => {
     const newValue = values[0];
@@ -38,7 +39,7 @@ export function WhatIfSlider({
     }
   };
 
-  const formattedValue = formatNumber(value, i18n.language, {
+  const formattedValue = formatNumber(value, activeLanguage, {
     minimumFractionDigits: 0,
     maximumFractionDigits: 1,
   });
@@ -88,10 +89,12 @@ export function WhatIfSlider({
 
       <div className="flex justify-between text-xs text-muted-foreground tabular-nums">
         <span>
-          {formatNumber(RAINFALL_RANGE.min, i18n.language)} {t("units.rainfall")}
+          {formatNumber(RAINFALL_RANGE.min, activeLanguage)}{" "}
+          {t("units.rainfall")}
         </span>
         <span>
-          {formatNumber(RAINFALL_RANGE.max, i18n.language)} {t("units.rainfall")}
+          {formatNumber(RAINFALL_RANGE.max, activeLanguage)}{" "}
+          {t("units.rainfall")}
         </span>
       </div>
 
@@ -103,8 +106,8 @@ export function WhatIfSlider({
           <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
           <p>
             {t("whatif.outOfRangeWarning", {
-              min: RAINFALL_RANGE.min,
-              max: RAINFALL_RANGE.max,
+              min: formatNumber(RAINFALL_RANGE.min, activeLanguage),
+              max: formatNumber(RAINFALL_RANGE.max, activeLanguage),
             })}
           </p>
         </div>
