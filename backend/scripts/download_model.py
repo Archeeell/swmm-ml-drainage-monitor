@@ -1,7 +1,11 @@
-"""Download the trained model joblib artifact during deployment builds.
+"""Download the trained model joblib artifact during deployment builds or startup.
 
-The `.joblib` bundle is git-ignored (see `.gitignore`) so it is fetched at
-deploy/build time from `MODEL_URL` and verified against `MODEL_SHA256` when set.
+The `.joblib` bundle is git-ignored (see `.gitignore`) so it is fetched from
+`MODEL_URL` and verified against `MODEL_SHA256` when set.
+
+For private GitHub Release assets, set `MODEL_AUTH_TOKEN` to a read-only token
+and point `MODEL_URL` at the REST API asset endpoint:
+`https://api.github.com/repos/<owner>/<repo>/releases/assets/<asset_id>`
 
 Usage:
     MODEL_URL=https://... MODEL_SHA256=<hex> python -m backend.scripts.download_model
@@ -13,6 +17,7 @@ import hashlib
 import os
 import sys
 from pathlib import Path
+from urllib.parse import urlparse, urlunparse
 
 import httpx
 
@@ -36,10 +41,33 @@ def _resolve_target() -> Path:
     return path if path.is_absolute() else (REPO_ROOT / path).resolve()
 
 
-def main() -> int:
-    url = os.getenv("MODEL_URL", "").strip()
-    expected_sha = os.getenv("MODEL_SHA256", "").strip().lower()
-    target = _resolve_target()
+def _safe_url_for_log(url: str) -> str:
+    parsed = urlparse(url)
+    return urlunparse((parsed.scheme, parsed.netloc, parsed.path, "", "", ""))
+
+
+def _build_headers(url: str, token: str) -> dict[str, str]:
+    headers: dict[str, str] = {}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    parsed = urlparse(url)
+    if parsed.hostname == "api.github.com" and "/releases/assets/" in parsed.path:
+        headers["Accept"] = "application/octet-stream"
+    return headers
+
+
+def download_model(
+    *,
+    url: str,
+    target: Path,
+    expected_sha: str = "",
+    auth_token: str = "",
+    client: httpx.Client | None = None,
+) -> int:
+    """Ensure `target` exists (and matches `expected_sha` when provided)."""
+    expected_sha = expected_sha.strip().lower()
+    url = url.strip()
+    auth_token = auth_token.strip()
 
     if target.is_file():
         actual = _sha256_file(target)
@@ -60,13 +88,26 @@ def main() -> int:
 
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp_path = target.with_suffix(target.suffix + ".part")
-    print(f"downloading model from {url} -> {target}")
+    headers = _build_headers(url, auth_token)
+    print(f"downloading model from {_safe_url_for_log(url)} -> {target}")
+
     try:
-        with httpx.stream("GET", url, follow_redirects=True, timeout=180.0) as response:
-            response.raise_for_status()
-            with tmp_path.open("wb") as fh:
-                for chunk in response.iter_bytes():
-                    fh.write(chunk)
+        if client is not None:
+            with client.stream(
+                "GET", url, headers=headers, follow_redirects=True, timeout=180.0
+            ) as response:
+                response.raise_for_status()
+                with tmp_path.open("wb") as fh:
+                    for chunk in response.iter_bytes():
+                        fh.write(chunk)
+        else:
+            with httpx.stream(
+                "GET", url, headers=headers, follow_redirects=True, timeout=180.0
+            ) as response:
+                response.raise_for_status()
+                with tmp_path.open("wb") as fh:
+                    for chunk in response.iter_bytes():
+                        fh.write(chunk)
     except Exception as exc:  # noqa: BLE001
         tmp_path.unlink(missing_ok=True)
         print(f"error: failed to download model: {exc}", file=sys.stderr)
@@ -84,6 +125,15 @@ def main() -> int:
     tmp_path.replace(target)
     print(f"saved model: {target} (sha256={actual})")
     return 0
+
+
+def main() -> int:
+    return download_model(
+        url=os.getenv("MODEL_URL", ""),
+        target=_resolve_target(),
+        expected_sha=os.getenv("MODEL_SHA256", ""),
+        auth_token=os.getenv("MODEL_AUTH_TOKEN", ""),
+    )
 
 
 if __name__ == "__main__":
