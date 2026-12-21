@@ -151,14 +151,14 @@ export function App({ dataSource }: AppProps = {}) {
 
         <ServerWakingBanner status={apiWarmState} onRetry={handleApiRetry} />
 
-        <main ref={mainRef} className="relative min-h-0 flex-1">
-          {whatIf.isActive && whatIf.rainfallIntensity !== null && (
-            <SimulationBanner
-              rainfallIntensity={whatIf.rainfallIntensity}
-              onReset={whatIf.resetSimulation}
-            />
-          )}
+        {whatIf.isActive && whatIf.rainfallIntensity !== null && (
+          <SimulationBanner
+            rainfallIntensity={whatIf.rainfallIntensity}
+            onReset={whatIf.resetSimulation}
+          />
+        )}
 
+        <main ref={mainRef} className="relative min-h-0 flex-1 overflow-hidden">
           <DrainageMap
             points={displayPoints}
             selectedPointId={selectedPointId}

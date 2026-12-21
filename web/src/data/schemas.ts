@@ -30,8 +30,8 @@ export const ModelInfoSchema = z.object({
   kind: z.enum(["stub", "model"]),
   version: z.string().min(1),
   is_stub: z.boolean(),
-  architecture: z.string().optional(),
-  threshold: z.number().optional(),
+  architecture: z.string().nullable().optional(),
+  threshold: z.number().nullable().optional(),
 });
 export type ModelInfo = z.infer<typeof ModelInfoSchema>;
 

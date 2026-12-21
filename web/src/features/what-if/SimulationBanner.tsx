@@ -23,15 +23,15 @@ export function SimulationBanner({ rainfallIntensity, onReset }: SimulationBanne
 
   return (
     <div
-      className="flex items-center justify-between gap-3 rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm"
+      className="relative z-20 flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-sim-border bg-sim-soft px-4 py-2 text-sm"
       role="status"
       aria-live="polite"
     >
-      <div className="flex-1 space-y-0.5">
+      <div className="min-w-0 flex-1 space-y-0.5">
         <div className="font-medium text-primary">{t("whatif.simulationBanner")}</div>
         <div className="text-muted-foreground">
           {t("whatif.simulationBannerHint", {
-            rainfall: `${formattedRainfall} ${t("units.rainfall")}`,
+            rainfall: formattedRainfall,
           })}
         </div>
       </div>
