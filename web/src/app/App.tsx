@@ -1,7 +1,16 @@
 import { useCallback, useMemo, useRef, useState, type CSSProperties } from "react";
 import { DashboardHeader } from "@/components/DashboardHeader";
 import { ServerWakingBanner } from "@/components/ServerWakingBanner";
-import { useApiWarmState, type DataSource } from "@/data";
+import {
+  useApiWarmState,
+  type DataSource,
+  type MonitoringPoint,
+} from "@/data";
+import { AddPointDialog } from "@/features/add-point/AddPointDialog";
+import {
+  AddPointButton,
+  AddPointFab,
+} from "@/features/add-point/AddPointTrigger";
 import { DrainageMap } from "@/features/map/DrainageMap";
 import { MapLegend, MapLegendChip } from "@/features/map/MapLegend";
 import { useMonitoringMapData } from "@/features/map/useMonitoringMapData";
@@ -52,6 +61,7 @@ export function App({ dataSource }: AppProps = {}) {
   const [selectedPointId, setSelectedPointId] = useState<string | null>(null);
   const [legendExpanded, setLegendExpanded] = useState(false);
   const [sheetSnap, setSheetSnap] = useState<SheetSnap>("peek");
+  const [addPointOpen, setAddPointOpen] = useState(false);
 
   const isDesktop = useIsDesktop();
   const mainRef = useRef<HTMLElement>(null);
@@ -85,6 +95,25 @@ export function App({ dataSource }: AppProps = {}) {
     }
   }, [isDesktop]);
 
+  const handleOpenAddPoint = useCallback(() => {
+    setAddPointOpen(true);
+  }, []);
+
+  const handleCloseAddPoint = useCallback(() => {
+    setAddPointOpen(false);
+  }, []);
+
+  const handleAddPointSuccess = useCallback(
+    (created: MonitoringPoint) => {
+      setAddPointOpen(false);
+      setSelectedPointId(created.id);
+      if (!isDesktop) {
+        setSheetSnap("half");
+      }
+    },
+    [isDesktop],
+  );
+
   const sheetHeight = isDesktop
     ? 0
     : getSheetHeight(sheetSnap, containerHeight);
@@ -107,70 +136,102 @@ export function App({ dataSource }: AppProps = {}) {
     [sheetHeight],
   );
 
+  const showAddPointControls = !isLoading && error === null;
+  const showMobileFab = showAddPointControls && sheetSnap !== "full";
+
   return (
     <div className="flex h-dvh w-full flex-col overflow-hidden bg-background text-foreground">
-      <DashboardHeader
-        hasDemoData={hasDemoData}
-        isLoading={isLoading}
-        hasError={error !== null}
-        lastUpdatedAt={lastUpdatedAt}
+      <div inert={addPointOpen} className="flex min-h-0 flex-1 flex-col">
+        <DashboardHeader
+          hasDemoData={hasDemoData}
+          isLoading={isLoading}
+          hasError={error !== null}
+          lastUpdatedAt={lastUpdatedAt}
+        />
+
+        <ServerWakingBanner status={apiWarmState} onRetry={handleApiRetry} />
+
+        <main ref={mainRef} className="relative min-h-0 flex-1">
+          {whatIf.isActive && whatIf.rainfallIntensity !== null && (
+            <SimulationBanner
+              rainfallIntensity={whatIf.rainfallIntensity}
+              onReset={whatIf.resetSimulation}
+            />
+          )}
+
+          <DrainageMap
+            points={displayPoints}
+            selectedPointId={selectedPointId}
+            onSelectPoint={handleSelectPoint}
+            isLoading={isLoading}
+            error={error}
+            onRetry={retry}
+            panPaddingTopLeft={panPaddingTopLeft}
+            panPaddingBottomRight={panPaddingBottomRight}
+            style={mapStyle}
+          />
+
+          {showAddPointControls && isDesktop && (
+            <AddPointButton
+              onClick={handleOpenAddPoint}
+              className="absolute top-4 left-4 z-20"
+            />
+          )}
+
+          <div className="hidden lg:block">
+            <MapLegend
+              thresholds={apiMeta?.thresholds}
+              className="absolute bottom-4 left-4 z-20"
+            />
+          </div>
+
+          <div className="lg:hidden">
+            <MapLegendChip
+              expanded={legendExpanded}
+              onExpandedChange={setLegendExpanded}
+              thresholds={apiMeta?.thresholds}
+              className="absolute top-4 left-4 z-20"
+            />
+          </div>
+
+          {showMobileFab && !isDesktop && (
+            <div
+              className="absolute right-4 z-20"
+              style={{ bottom: sheetHeight + 28 }}
+            >
+              <AddPointFab onClick={handleOpenAddPoint} />
+            </div>
+          )}
+
+          <PointPanel
+            isDesktop={isDesktop}
+            isLoading={isLoading}
+            error={error}
+            points={displayPoints}
+            selectedPoint={selectedPoint}
+            thresholds={apiMeta?.thresholds}
+            dataSource={activeDataSource}
+            whatIf={whatIf}
+            isApiWaking={apiWarmState === "waking"}
+            onClosePoint={handleClosePoint}
+            onRetry={retry}
+            sheetSnap={sheetSnap}
+            onSheetSnapChange={setSheetSnap}
+            containerHeight={containerHeight}
+          />
+        </main>
+      </div>
+
+      <AddPointDialog
+        open={addPointOpen}
+        onClose={handleCloseAddPoint}
+        onSuccess={handleAddPointSuccess}
+        dataSource={activeDataSource}
+        existingPoints={points}
+        bounds={apiMeta?.bounds}
+        maxPoints={apiMeta?.max_points}
+        isDesktop={isDesktop}
       />
-
-      <ServerWakingBanner status={apiWarmState} onRetry={handleApiRetry} />
-
-      <main ref={mainRef} className="relative min-h-0 flex-1">
-        {whatIf.isActive && whatIf.rainfallIntensity !== null && (
-          <SimulationBanner
-            rainfallIntensity={whatIf.rainfallIntensity}
-            onReset={whatIf.resetSimulation}
-          />
-        )}
-
-        <DrainageMap
-          points={displayPoints}
-          selectedPointId={selectedPointId}
-          onSelectPoint={handleSelectPoint}
-          isLoading={isLoading}
-          error={error}
-          onRetry={retry}
-          panPaddingTopLeft={panPaddingTopLeft}
-          panPaddingBottomRight={panPaddingBottomRight}
-          style={mapStyle}
-        />
-
-        <div className="hidden lg:block">
-          <MapLegend
-            thresholds={apiMeta?.thresholds}
-            className="absolute bottom-4 left-4 z-20"
-          />
-        </div>
-
-        <div className="lg:hidden">
-          <MapLegendChip
-            expanded={legendExpanded}
-            onExpandedChange={setLegendExpanded}
-            thresholds={apiMeta?.thresholds}
-            className="absolute top-4 left-4 z-20"
-          />
-        </div>
-
-        <PointPanel
-          isDesktop={isDesktop}
-          isLoading={isLoading}
-          error={error}
-          points={displayPoints}
-          selectedPoint={selectedPoint}
-          thresholds={apiMeta?.thresholds}
-          dataSource={activeDataSource}
-          whatIf={whatIf}
-          isApiWaking={apiWarmState === "waking"}
-          onClosePoint={handleClosePoint}
-          onRetry={retry}
-          sheetSnap={sheetSnap}
-          onSheetSnapChange={setSheetSnap}
-          containerHeight={containerHeight}
-        />
-      </main>
     </div>
   );
 }

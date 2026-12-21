@@ -5,7 +5,7 @@ Handoff file between agent sessions. **Overwrite the "Current state" sections at
 Last updated: 2026-12-21 by: Antigravity Agent
 
 ## Current milestone
-M3 - What-if (`POST /predict`, F4 slider, cold-start UX). **M3-01, M3-02, M3-03, and M3-04 are merged to `main`.** Ready for M4 (`POST /points`, F5 add-point).
+M4 - Add point (`POST /points`, F5 add-point). **M4-02 is implemented on `feat/m4-02-add-point` (awaiting user approval to merge).** Branch `feat/m4-01-post-points` exists separately (`4f5121b`, not yet merged to `main`).
 
 ## Done
 - Project docs created: AGENTS.md, CLAUDE.md, GEMINI.md, PRD.md, ARCHITECTURE.md, DESIGN.md, docs/ROADMAP.md, docs/STATUS.md, docs/API-CONTRACT.md, docs/DATA-MODEL.md (**M0-01**).
@@ -68,14 +68,19 @@ M3 - What-if (`POST /predict`, F4 slider, cold-start UX). **M3-01, M3-02, M3-03,
   - Added contract tests in `backend/tests/test_model_predictor.py` (skipped automatically if local `.joblib` is absent, executed locally with real bundle) and updated `backend/tests/test_predictor.py`.
   - Backend gates: `ruff check backend` clean, `pytest backend/tests -q` **92 passed** (including real v5.2 bundle tests). Web gates: `npm run lint` clean, `npm run typecheck` passed, `npm run test` **17 files / 97 passed**, `npm run build` succeeded (after fixing 2 ESLint errors in `schemas.ts` and `JunctionBreakdown.tsx`).
 
+- **M4-02** (branch `feat/m4-02-add-point`): implemented F5 Add Point flow matching the Figma Make `AddPointTrigger` / `AddPointDialog` design reference. Installed `react-hook-form` and `@hookform/resolvers` (approved by user). Added `web/src/components/ui/input.tsx`, `web/src/components/ui/dialog.tsx` (focus trap, Escape close, centered desktop modal / fullscreen mobile sheet), `icon`/`icon-sm` variants in `button.tsx`, `web/src/features/add-point/schema.ts` (zod schema generated dynamically from `shared/params.schema.json` + Bali bounds, locale-aware decimal parsing accepting `.` and `,`), `LocationPickerMap.tsx` (Leaflet map click + keyboard Enter/Space to pick coordinates inside Bali bounds, showing existing points for context), `AddPointDialog.tsx` (schema-generated fields, range hints, passcode visibility toggle, memory-only passcode, point-limit alert, localized field-level errors for both client and backend error codes), `AddPointTrigger.tsx` (`AddPointButton` desktop / `AddPointFab` mobile), and `addPoint.*` keys in `web/src/locales/{en,id}.json`. Wired into `App.tsx` with `inert` background while open and automatic selection of the newly created pin on success. Added 7 dialog tests in `AddPointDialog.test.tsx` and 1 integration test in `App.test.tsx`. Web gates: `npm run lint` clean, `npm run typecheck` passed, `npm run test` **18 files / 105 passed**, `npm run build` succeeded.
+
 ## In progress
 - None
 
 ## Branches awaiting merge
-- None
+- `feat/m4-02-add-point` (M4-02, awaiting user review/approval)
+- `feat/m4-01-post-points` (commit `4f5121b`, existing branch not merged yet)
 
 ## Next
-- Start M4-01 (`POST /points`) with passcode, rate limit, point cap, Bali bounds, and optional `site_profile` validation.
+- Review and merge `feat/m4-01-post-points` and `feat/m4-02-add-point` to `main`.
+- Perform manual browser verification of Add Point dialog at 375px and 1280px in both ID and EN (could not run Playwright automatically here).
+- Start M4-03 (tests: schema-to-validation and form generation).
 - Confirm final Civil/Electrical ranges for `L1`-`L4` (raw Pemogan baseline profiles have `area_s1..s4` 0.10-0.66 ha and `L2 lebar` 2.85 m, which are outside v5.2 training ranges `local_area_ha` 2.0-20.0 ha and `channel_width_m` 0.4-1.8 m).
 - Verify `MODEL_KIND=model` loading in Linux Docker (`python:3.12-slim`) during M5-02 and configure `MODEL_URL` + `MODEL_SHA256` for deploy-time download.
 
