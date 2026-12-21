@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
 import pytest
@@ -15,6 +16,7 @@ from backend.core.schema import (
     get_params_schema,
     is_within_training_range,
     load_params_schema,
+    static_params_model,
     validate_rainfall_intensity,
     validate_static_params,
 )
@@ -135,3 +137,154 @@ def test_invalid_json_raises(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="not valid JSON"):
         load_params_schema(path)
+
+
+def test_accepts_exact_min_and_max_boundaries_for_every_static_param() -> None:
+    schema = get_params_schema()
+    baseline = _midpoint_params(schema)
+
+    for spec in schema.static:
+        assert validate_static_params({**baseline, spec.key: spec.min}, schema).model_dump()[
+            spec.key
+        ] == pytest.approx(spec.min)
+        assert validate_static_params({**baseline, spec.key: spec.max}, schema).model_dump()[
+            spec.key
+        ] == pytest.approx(spec.max)
+
+
+@pytest.mark.parametrize("bad_value", [math.nan, math.inf, -math.inf])
+def test_rejects_non_finite_static_param_values(bad_value: float) -> None:
+    schema = get_params_schema()
+    values = _midpoint_params(schema)
+    values[schema.static[0].key] = bad_value
+
+    with pytest.raises(ValidationError):
+        validate_static_params(values, schema)
+
+
+def test_generated_model_updates_when_schema_file_changes(tmp_path: Path) -> None:
+    custom = {
+        "version": "9.9.9-test",
+        "provisional": True,
+        "note": "Temporary schema for generation test",
+        "static": [
+            {
+                "key": "culvert_diameter",
+                "label": {"en": "Culvert diameter", "id": "Diameter gorong-gorong"},
+                "unit": "m",
+                "min": 0.5,
+                "max": 2.5,
+                "step": 0.25,
+                "provisional": True,
+            },
+            {
+                "key": "roughness_index",
+                "label": {"en": "Roughness index", "id": "Indeks kekasaran"},
+                "unit": "",
+                "min": 1,
+                "max": 10,
+                "step": 1,
+                "provisional": True,
+            },
+        ],
+        "dynamic": {
+            "key": "rain_rate",
+            "label": {"en": "Rain rate", "id": "Laju hujan"},
+            "unit": "mm/h",
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "provisional": True,
+        },
+        "model_input_order": ["culvert_diameter", "roughness_index", "rain_rate"],
+    }
+    path = tmp_path / "custom.schema.json"
+    path.write_text(json.dumps(custom), encoding="utf-8")
+
+    loaded = load_params_schema(path)
+    model = static_params_model(loaded)
+
+    assert set(model.model_fields.keys()) == {"culvert_diameter", "roughness_index"}
+
+    validated = validate_static_params(
+        {"culvert_diameter": 1.25, "roughness_index": 5},
+        loaded,
+    )
+    assert validated.model_dump() == {"culvert_diameter": 1.25, "roughness_index": 5}
+
+    with pytest.raises(ValidationError):
+        validate_static_params({"culvert_diameter": 3.0, "roughness_index": 5}, loaded)
+
+    with pytest.raises(ValidationError):
+        validate_static_params(
+            {"culvert_diameter": 1.25, "roughness_index": 5, "land_slope": 1.0},
+            loaded,
+        )
+
+    assert is_within_training_range(100, loaded) is True
+    assert is_within_training_range(101, loaded) is False
+
+
+def test_rejects_duplicate_static_keys_and_dynamic_collision(tmp_path: Path) -> None:
+    raw = json.loads(DEFAULT_SCHEMA_PATH.read_text(encoding="utf-8"))
+    dup = json.loads(json.dumps(raw))
+    dup["static"][1]["key"] = dup["static"][0]["key"]
+    dup_path = tmp_path / "dup.json"
+    dup_path.write_text(json.dumps(dup), encoding="utf-8")
+    with pytest.raises(ValidationError, match="unique"):
+        load_params_schema(dup_path)
+
+    collide = json.loads(json.dumps(raw))
+    collide["dynamic"]["key"] = collide["static"][0]["key"]
+    collide["model_input_order"] = [
+        *[spec["key"] for spec in collide["static"]],
+        collide["dynamic"]["key"],
+    ]
+    collide_path = tmp_path / "collide.json"
+    collide_path.write_text(json.dumps(collide), encoding="utf-8")
+    with pytest.raises(ValidationError, match="also declared as static"):
+        load_params_schema(collide_path)
+
+
+def test_rejects_step_larger_than_range(tmp_path: Path) -> None:
+    raw = json.loads(DEFAULT_SCHEMA_PATH.read_text(encoding="utf-8"))
+    spec = raw["static"][0]
+    spec["step"] = (spec["max"] - spec["min"]) + 1
+    path = tmp_path / "bad_step.json"
+    path.write_text(json.dumps(raw), encoding="utf-8")
+
+    with pytest.raises(ValidationError, match="step is larger"):
+        load_params_schema(path)
+
+
+def test_rejects_empty_static_section(tmp_path: Path) -> None:
+    raw = json.loads(DEFAULT_SCHEMA_PATH.read_text(encoding="utf-8"))
+    raw["static"] = []
+    raw["model_input_order"] = [raw["dynamic"]["key"]]
+    path = tmp_path / "empty_static.json"
+    path.write_text(json.dumps(raw), encoding="utf-8")
+
+    with pytest.raises(ValidationError, match="at least one static"):
+        load_params_schema(path)
+
+
+def test_rejects_invalid_key_pattern(tmp_path: Path) -> None:
+    raw = json.loads(DEFAULT_SCHEMA_PATH.read_text(encoding="utf-8"))
+    raw["static"][0]["key"] = "Invalid-Key"
+    raw["model_input_order"][0] = "Invalid-Key"
+    path = tmp_path / "bad_key.json"
+    path.write_text(json.dumps(raw), encoding="utf-8")
+
+    with pytest.raises(ValidationError):
+        load_params_schema(path)
+
+
+def test_get_param_returns_spec_and_raises_key_error_for_unknown() -> None:
+    schema = get_params_schema()
+    first = schema.static[0]
+
+    assert schema.get_param(first.key) is first
+    assert schema.get_param(schema.dynamic_key) is schema.dynamic
+    with pytest.raises(KeyError):
+        schema.get_param("does_not_exist")
+
