@@ -61,7 +61,7 @@ describe("App dashboard M1-01..M1-04", () => {
   });
 
   it("renders map, demo badge, legend, and toggles language ID <-> EN", async () => {
-    renderApp("id");
+    renderApp("id", createMockDataSource());
 
     expect(
       screen.getByRole("heading", { name: "Pemantau Luapan Drainase" }),
@@ -106,7 +106,7 @@ describe("App dashboard M1-01..M1-04", () => {
   });
 
   it("opens point detail in desktop side panel on marker click, shows stale/unknown states, and closes", async () => {
-    renderApp("en");
+    renderApp("en", createMockDataSource());
 
     await waitFor(() => {
       expect(
@@ -303,7 +303,7 @@ describe("App dashboard M1-01..M1-04", () => {
   });
 
   it("opens Add Point dialog, creates a point, and selects the new pin", async () => {
-    renderApp("en");
+    renderApp("en", createMockDataSource());
 
     await waitFor(() => {
       expect(

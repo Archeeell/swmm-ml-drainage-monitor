@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import rawParamsSchema from "../../../shared/params.schema.json";
 import {
+  ApiMetaSchema,
   BALI_BOUNDS,
   PARAMS_SCHEMA,
   RAINFALL_RANGE,
   STATIC_PARAM_SPECS,
   StaticParamsSchema,
+  WhatIfPredictResponseSchema,
   isWithinBounds,
 } from "@/data/schemas";
 
@@ -105,5 +107,55 @@ describe("parameter schema and Bali bounds", () => {
         `${spec.key} Infinity`,
       ).toBe(false);
     }
+  });
+
+  it("accepts nullable optional model fields returned by FastAPI stub mode", () => {
+    const metaResult = ApiMetaSchema.safeParse({
+      model: {
+        kind: "stub",
+        version: "stub-0",
+        is_stub: true,
+        architecture: null,
+        threshold: null,
+      },
+      params_schema_version: PARAMS_SCHEMA.version,
+      rainfall_range: RAINFALL_RANGE,
+      thresholds: {
+        metric: "overflow_rate_m3s",
+        unit: "m3/s",
+        warning_from: 0.001,
+        flood_from: 0.05,
+        provisional: true,
+      },
+      bounds: BALI_BOUNDS,
+      max_points: 20,
+    });
+    expect(metaResult.success).toBe(true);
+
+    const predictResult = WhatIfPredictResponseSchema.safeParse({
+      rainfall_intensity: 80,
+      out_of_range: false,
+      model: {
+        kind: "stub",
+        version: "stub-0",
+        is_stub: true,
+        architecture: null,
+        threshold: null,
+      },
+      computed_at: "2026-12-21T06:20:08.467531Z",
+      predictions: [
+        {
+          point_id: "pt-1",
+          overflow_rate_m3s: 0.478991,
+          status: "flood",
+          prediction_state: "ok",
+          priority_order: null,
+          junctions: null,
+          rain_summary: null,
+          out_of_range_features: null,
+        },
+      ],
+    });
+    expect(predictResult.success).toBe(true);
   });
 });
