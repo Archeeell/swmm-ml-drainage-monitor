@@ -73,9 +73,9 @@ Define them once as CSS variables via Tailwind v4 `@theme` in `web/src/styles/to
   --color-primary: #0369a1;
   --color-primary-foreground: #ffffff;
 
-  /* Status (each >= 4.5:1 against white) */
+  /* Status (each >= 4.5:1 against white and its soft tint) */
   --color-status-safe: #15803d;
-  --color-status-warning: #b45309;
+  --color-status-warning: #9a3f06;
   --color-status-flood: #b91c1c;
   --color-status-unknown: #4b5563;
 

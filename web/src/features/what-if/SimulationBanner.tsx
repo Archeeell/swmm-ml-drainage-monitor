@@ -28,7 +28,7 @@ export function SimulationBanner({ rainfallIntensity, onReset }: SimulationBanne
       aria-live="polite"
     >
       <div className="min-w-0 flex-1 space-y-0.5">
-        <div className="font-medium text-primary">{t("whatif.simulationBanner")}</div>
+        <div className="font-medium text-sim">{t("whatif.simulationBanner")}</div>
         <div className="text-muted-foreground">
           {t("whatif.simulationBannerHint", {
             rainfall: formattedRainfall,

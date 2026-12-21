@@ -111,7 +111,7 @@ export function PointDetail({
       className={cn("flex flex-col", isPeek ? "pb-2" : "pb-6")}
     >
       {sheet ? (
-        <header className={cn("flex flex-col gap-2 pt-1", gutter)}>
+        <div className={cn("flex flex-col gap-2 pt-1", gutter)}>
           <div className="flex items-start gap-2">
             <h2
               id={headingId}
@@ -157,9 +157,9 @@ export function PointDetail({
               <span>{formattedCoords}</span>
             </p>
           )}
-        </header>
+        </div>
       ) : (
-        <header className={cn("flex flex-col gap-2 pt-3", gutter)}>
+        <div className={cn("flex flex-col gap-2 pt-3", gutter)}>
           <Button
             type="button"
             variant="ghost"
@@ -186,7 +186,7 @@ export function PointDetail({
             <StatusBadge status={status} size="lg" />
             {isDemo && <DemoDataBadge size="lg" />}
           </div>
-        </header>
+        </div>
       )}
 
       {!isPeek && (

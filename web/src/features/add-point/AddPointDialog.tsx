@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { useId, useMemo, useState, type ReactNode } from "react";
+import type { FieldErrors } from "react-hook-form";
 import { useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
@@ -218,6 +219,7 @@ function AddPointDialogContent({
     defaultValues,
     mode: "onSubmit",
     reValidateMode: "onChange",
+    shouldFocusError: false,
   });
 
   const lat = useWatch({ control, name: "lat" });
@@ -366,22 +368,22 @@ function AddPointDialogContent({
     }
   };
 
-  const onInvalidSubmit = () => {
-    if (errors.lat) {
+  const onInvalidSubmit = (formErrors: FieldErrors<AddPointFormValues>) => {
+    if (formErrors.lat) {
       document.getElementById(`${baseId}-location`)?.focus();
       return;
     }
-    if (errors.name) {
+    if (formErrors.name) {
       document.getElementById(`${baseId}-name`)?.focus();
       return;
     }
     for (const spec of specs) {
-      if (errors.params?.[spec.key]) {
+      if (formErrors.params?.[spec.key]) {
         document.getElementById(`${baseId}-param-${spec.key}`)?.focus();
         return;
       }
     }
-    if (errors.passcode) {
+    if (formErrors.passcode) {
       document.getElementById(`${baseId}-passcode`)?.focus();
     }
   };
