@@ -56,7 +56,7 @@ Today is the start: **2026-12-07**. Deadline: **2026-12-21**. Feature freeze: **
 
 ## M4 - Add point (Dec 15-17)
 
-- [ ] M4-01 `POST /points`: passcode (constant-time compare), rate limit, point cap, Bali bounds, range validation, immediate first reading.
+- [x] M4-01 `POST /points`: passcode (constant-time compare), rate limit, point cap, Bali bounds, range validation, immediate first reading.
 - [ ] M4-02 F5: map click for coordinates, schema-generated form (react-hook-form + zod), passcode field, field-level errors in both languages, success selects the new pin.
 - [ ] M4-03 Tests: schema-to-validation and form generation.
 
