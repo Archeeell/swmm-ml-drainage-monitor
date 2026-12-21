@@ -5,7 +5,7 @@ Handoff file between agent sessions. **Overwrite the "Current state" sections at
 Last updated: 2026-12-21 by: Antigravity Agent
 
 ## Current milestone
-M4 - Add point (`POST /points`, F5 add-point). **M4-02 is implemented on `feat/m4-02-add-point` (awaiting user approval to merge).** Branch `feat/m4-01-post-points` exists separately (`4f5121b`, not yet merged to `main`).
+M4 - Add point (`POST /points`, F5 add-point). **M4-03 is implemented on `feat/m4-03-schema-tests` (branched from `feat/m4-02-add-point`; awaiting user approval to merge).** Branch `feat/m4-01-post-points` exists separately (`4f5121b`, not yet merged to `main`).
 
 ## Done
 - Project docs created: AGENTS.md, CLAUDE.md, GEMINI.md, PRD.md, ARCHITECTURE.md, DESIGN.md, docs/ROADMAP.md, docs/STATUS.md, docs/API-CONTRACT.md, docs/DATA-MODEL.md (**M0-01**).
@@ -69,18 +69,25 @@ M4 - Add point (`POST /points`, F5 add-point). **M4-02 is implemented on `feat/m
   - Backend gates: `ruff check backend` clean, `pytest backend/tests -q` **92 passed** (including real v5.2 bundle tests). Web gates: `npm run lint` clean, `npm run typecheck` passed, `npm run test` **17 files / 97 passed**, `npm run build` succeeded (after fixing 2 ESLint errors in `schemas.ts` and `JunctionBreakdown.tsx`).
 
 - **M4-02** (branch `feat/m4-02-add-point`): implemented F5 Add Point flow matching the Figma Make `AddPointTrigger` / `AddPointDialog` design reference. Installed `react-hook-form` and `@hookform/resolvers` (approved by user). Added `web/src/components/ui/input.tsx`, `web/src/components/ui/dialog.tsx` (focus trap, Escape close, centered desktop modal / fullscreen mobile sheet), `icon`/`icon-sm` variants in `button.tsx`, `web/src/features/add-point/schema.ts` (zod schema generated dynamically from `shared/params.schema.json` + Bali bounds, locale-aware decimal parsing accepting `.` and `,`), `LocationPickerMap.tsx` (Leaflet map click + keyboard Enter/Space to pick coordinates inside Bali bounds, showing existing points for context), `AddPointDialog.tsx` (schema-generated fields, range hints, passcode visibility toggle, memory-only passcode, point-limit alert, localized field-level errors for both client and backend error codes), `AddPointTrigger.tsx` (`AddPointButton` desktop / `AddPointFab` mobile), and `addPoint.*` keys in `web/src/locales/{en,id}.json`. Wired into `App.tsx` with `inert` background while open and automatic selection of the newly created pin on success. Added 7 dialog tests in `AddPointDialog.test.tsx` and 1 integration test in `App.test.tsx`. Web gates: `npm run lint` clean, `npm run typecheck` passed, `npm run test` **18 files / 105 passed**, `npm run build` succeeded.
+- **M4-03** (branch `feat/m4-03-schema-tests`, stacked on `feat/m4-02-add-point`): added schema-to-validation and form-generation tests across backend and web without changing production code:
+  - `backend/tests/test_schema.py`: boundary tests for every static parameter, non-finite rejection (`nan`/`inf`/`-inf`), dynamic pydantic model regeneration from a modified temporary schema file, duplicate/colliding key rejection, `step > range` rejection, empty `static` rejection, invalid key pattern rejection, and `get_param()` lookup/error tests.
+  - `web/src/features/add-point/schema.test.ts` (new): tests for `parseLocaleDecimal`, `buildInitialAddPointValues` (default & custom specs), `buildAddPointFormSchema` (exact min/max boundaries, out-of-range, required, invalid number, unknown keys, name/passcode/bounds/whitespace validation, dynamic adaptation to custom specs & bounds), and `toCreatePointInput`.
+  - `web/src/data/schemas.test.ts`: `model_input_order` alignment + non-empty EN/ID labels + `step <= range` checks, plus exact boundary & non-finite rejection in `StaticParamsSchema`.
+  - `web/src/features/add-point/AddPointDialog.test.tsx`: dynamic form generation from custom `specs` (localized ID labels, units, range hints, client-side rejection, comma decimal submit) and `aria-invalid` / `aria-describedby` wiring verification.
+  - Gates: web `lint` clean, `typecheck` passed, `test` **19 files / 120 passed**, `build` succeeded; backend `ruff check .` clean, `pytest` **102 passed** (58 warnings from XGBoost GPU->CPU fallback and Starlette deprecation).
 
 ## In progress
 - None
 
 ## Branches awaiting merge
+- `feat/m4-03-schema-tests` (M4-03, stacked on `feat/m4-02-add-point`, awaiting user review/approval)
 - `feat/m4-02-add-point` (M4-02, awaiting user review/approval)
 - `feat/m4-01-post-points` (commit `4f5121b`, existing branch not merged yet)
 
 ## Next
-- Review and merge `feat/m4-01-post-points` and `feat/m4-02-add-point` to `main`.
+- Review and merge `feat/m4-01-post-points`, `feat/m4-02-add-point`, and `feat/m4-03-schema-tests` to `main`.
 - Perform manual browser verification of Add Point dialog at 375px and 1280px in both ID and EN (could not run Playwright automatically here).
-- Start M4-03 (tests: schema-to-validation and form generation).
+- Start M5-01 (deploy frontend to Firebase Hosting) and M5-02 (deploy FastAPI to a free Docker host).
 - Confirm final Civil/Electrical ranges for `L1`-`L4` (raw Pemogan baseline profiles have `area_s1..s4` 0.10-0.66 ha and `L2 lebar` 2.85 m, which are outside v5.2 training ranges `local_area_ha` 2.0-20.0 ha and `channel_width_m` 0.4-1.8 m).
 - Verify `MODEL_KIND=model` loading in Linux Docker (`python:3.12-slim`) during M5-02 and configure `MODEL_URL` + `MODEL_SHA256` for deploy-time download.
 

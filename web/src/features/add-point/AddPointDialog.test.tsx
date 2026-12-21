@@ -298,4 +298,145 @@ describe("AddPointDialog", () => {
       }),
     );
   });
+
+  it("generates inputs, localized labels, units, and range hints dynamically from custom specs", async () => {
+    const customSpecs = [
+      {
+        key: "culvert_diameter",
+        label: { en: "Culvert diameter", id: "Diameter gorong-gorong" },
+        unit: "m",
+        min: 0.5,
+        max: 2.5,
+        step: 0.25,
+      },
+      {
+        key: "roughness_index",
+        label: { en: "Roughness index", id: "Indeks kekasaran" },
+        unit: "",
+        min: 1,
+        max: 10,
+        step: 1,
+      },
+    ] as const;
+
+    const createPoint = vi.fn().mockResolvedValue({
+      id: "custom-1",
+      point: {
+        id: "custom-1",
+        name: "Custom Point",
+        lat: -8.665,
+        lng: 115.216,
+        params: {
+          land_slope: 1.5,
+          catchment_area: 2.0,
+          channel_width: 0.7,
+          channel_roughness: 0.016,
+          channel_depth: 0.8,
+          imperviousness: 65,
+        },
+        is_active: true,
+        is_demo: true,
+        is_stub: true,
+        created_at: "2026-12-01T00:00:00Z",
+      },
+    });
+    const base = createMockDataSource();
+    const customSource: DataSource = { ...base, createPoint };
+    const onSuccess = vi.fn();
+
+    window.localStorage.setItem(LANGUAGE_STORAGE_KEY, "id");
+    const testI18n = initI18n(i18next.createInstance());
+
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <AddPointDialog
+          open
+          onClose={vi.fn()}
+          onSuccess={onSuccess}
+          dataSource={customSource}
+          existingPoints={[]}
+          isDesktop
+          specs={customSpecs}
+          initialCoordinates={{ lat: -8.665, lng: 115.216 }}
+        />
+      </I18nextProvider>,
+    );
+
+    expect(
+      screen.getByLabelText(/Diameter gorong-gorong/),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/Indeks kekasaran/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Kemiringan lahan/)).not.toBeInTheDocument();
+    expect(screen.getByText("Rentang 0,50–2,50 m")).toBeInTheDocument();
+    expect(screen.getByText("Rentang 1–10")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Nama titik"), {
+      target: { value: "Titik Kustom" },
+    });
+    fireEvent.change(screen.getByLabelText(/Diameter gorong-gorong/), {
+      target: { value: "3,0" },
+    });
+    fireEvent.change(screen.getByLabelText(/Indeks kekasaran/), {
+      target: { value: "5" },
+    });
+    fireEvent.change(screen.getByLabelText("Kode admin"), {
+      target: { value: "secret" },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Simpan titik" }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Nilai harus antara 0,50 dan 2,50/),
+      ).toBeInTheDocument();
+    });
+    expect(createPoint).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText(/Diameter gorong-gorong/), {
+      target: { value: "1,25" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Simpan titik" }));
+
+    await waitFor(() => {
+      expect(createPoint).toHaveBeenCalledWith(
+        {
+          name: "Titik Kustom",
+          lat: -8.665,
+          lng: 115.216,
+          params: {
+            culvert_diameter: 1.25,
+            roughness_index: 5,
+          },
+        },
+        "secret",
+      );
+    });
+    expect(onSuccess).toHaveBeenCalledTimes(1);
+  });
+
+  it("wires aria-invalid and aria-describedby to hint and error elements for generated fields", async () => {
+    renderDialog({ lang: "en" });
+
+    const firstSpec = STATIC_PARAM_SPECS[0];
+    expect(firstSpec).toBeDefined();
+    if (!firstSpec) return;
+
+    const input = screen.getByLabelText(new RegExp(`^${firstSpec.label.en}`));
+    const initialDescribedBy = input.getAttribute("aria-describedby") ?? "";
+    expect(initialDescribedBy).toContain("-hint");
+    expect(initialDescribedBy).not.toContain("-error");
+
+    fireEvent.click(screen.getByRole("button", { name: "Save point" }));
+
+    await waitFor(() => {
+      expect(input).toHaveAttribute("aria-invalid", "true");
+    });
+    const errorDescribedBy = input.getAttribute("aria-describedby") ?? "";
+    const ids = errorDescribedBy.split(/\s+/).filter(Boolean);
+    expect(ids.some((id) => id.endsWith("-hint"))).toBe(true);
+    expect(ids.some((id) => id.endsWith("-error"))).toBe(true);
+    for (const id of ids) {
+      expect(document.getElementById(id)).toBeInTheDocument();
+    }
+  });
 });
