@@ -31,7 +31,6 @@ backend/.venv/**
 !**/.env.example
 *service-account*.json
 
-ml/*.joblib
 ml/*.ipynb
 
 backend/tests

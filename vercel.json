@@ -4,8 +4,7 @@
   "regions": ["sin1"],
   "functions": {
     "api/index.py": {
-      "maxDuration": 60,
-      "excludeFiles": "{web/**,data/**,docs/**,.agents/**,.github/**,.firebase/**,backend/tests/**,backend/.venv/**,backend/__pycache__/**,backend/.pytest_cache/**,backend/.ruff_cache/**,backend/scripts/model_spike.py,ml/*.ipynb,ml/*.joblib,node_modules/**,*.md}"
+      "maxDuration": 60
     }
   }
 }
