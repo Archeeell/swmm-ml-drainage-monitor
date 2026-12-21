@@ -15,10 +15,16 @@ node_modules
 *.md
 
 **/.venv
+**/.venv/**
+backend/.venv
+backend/.venv/**
 **/__pycache__
+**/__pycache__/**
 **/*.pyc
 **/.pytest_cache
+**/.pytest_cache/**
 **/.ruff_cache
+**/.ruff_cache/**
 
 .env
 .env.*
