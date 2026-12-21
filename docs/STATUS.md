@@ -5,7 +5,7 @@ Handoff file between agent sessions. **Overwrite the "Current state" sections at
 Last updated: 2026-12-21 by: Antigravity Agent
 
 ## Current milestone
-M5 - Release and freeze (`M5-01`–`M5-06`). **All M4 tasks (`M4-01`, `M4-02`, `M4-03`) are merged to `main`.**
+M5 - Release and freeze (`M5-01`–`M5-06`). **M5-01 is done** (deployed to Firebase Hosting at `https://gen-lang-client-0547563139.web.app`). Next: **M5-02** (deploy FastAPI to a free Docker host, then rebuild & redeploy Hosting with the production `VITE_API_BASE_URL`).
 
 ## Done
 - Project docs created: AGENTS.md, CLAUDE.md, GEMINI.md, PRD.md, ARCHITECTURE.md, DESIGN.md, docs/ROADMAP.md, docs/STATUS.md, docs/API-CONTRACT.md, docs/DATA-MODEL.md (**M0-01**).
@@ -76,15 +76,18 @@ M5 - Release and freeze (`M5-01`–`M5-06`). **All M4 tasks (`M4-01`, `M4-02`, `
   - `web/src/data/schemas.test.ts`: `model_input_order` alignment + non-empty EN/ID labels + `step <= range` checks, plus exact boundary & non-finite rejection in `StaticParamsSchema`.
   - `web/src/features/add-point/AddPointDialog.test.tsx`: dynamic form generation from custom `specs` (localized ID labels, units, range hints, client-side rejection, comma decimal submit) and `aria-invalid` / `aria-describedby` wiring verification.
 
+- **M5-01** (`chore/m5-01-deploy-hosting`, awaiting merge): added Firebase Hosting `Cache-Control` headers in `firebase.json` (`immutable` 1 year for `/assets/**`, `no-cache` for `/index.html`). Built `web/` with `VITE_DATA_SOURCE=firebase` (gates passed: `lint`, `typecheck`, `test` 19 files / 121 tests, `build`; note Vite chunk-size warning for `index-*.js` ~1.6 MB) and deployed to Firebase Hosting: `https://gen-lang-client-0547563139.web.app`. Verified live in Playwright at 1280px (EN/ID) and 375px (ID): Firestore realtime `Listen/channel` returns 200, 6 demo markers render with demo badge, point detail, 24h history chart, and bottom sheet work. Only expected errors are `net::ERR_CONNECTION_REFUSED` to `http://localhost:8000/api/v1/meta` until M5-02 deploys FastAPI and updates `VITE_API_BASE_URL`.
+
 ## In progress
 - None
 
 ## Branches awaiting merge
-- None
+- `chore/m5-01-deploy-hosting` (`firebase.json` Hosting cache headers)
 
 ## Next
+- Merge `chore/m5-01-deploy-hosting` to `main` once approved.
+- Start M5-02 (deploy FastAPI to a free Docker host), then set `VITE_API_BASE_URL` to the deployed FastAPI URL, rebuild with `VITE_DATA_SOURCE=firebase`, and redeploy Firebase Hosting (also add the Hosting origin `https://gen-lang-client-0547563139.web.app` to backend `ALLOWED_ORIGINS`).
 - Perform manual browser verification of Add Point dialog at 375px and 1280px in both ID and EN (could not run Playwright automatically here).
-- Start M5-01 (deploy frontend to Firebase Hosting) and M5-02 (deploy FastAPI to a free Docker host).
 - Confirm final Civil/Electrical ranges for `L1`-`L4` (raw Pemogan baseline profiles have `area_s1..s4` 0.10-0.66 ha and `L2 lebar` 2.85 m, which are outside v5.2 training ranges `local_area_ha` 2.0-20.0 ha and `channel_width_m` 0.4-1.8 m).
 - Verify `MODEL_KIND=model` loading in Linux Docker (`python:3.12-slim`) during M5-02 and configure `MODEL_URL` + `MODEL_SHA256` for deploy-time download.
 
