@@ -2,10 +2,10 @@
 
 Handoff file between agent sessions. **Overwrite the "Current state" sections at the end of every session.** Keep it short.
 
-Last updated: 2026-12-16 by: Antigravity Agent
+Last updated: 2026-12-21 by: Antigravity Agent
 
 ## Current milestone
-M3 - What-if (`POST /predict`, F4 slider, cold-start UX). M3-01, M3-02, and M3-04 merged to main.
+M3 - What-if (`POST /predict`, F4 slider, cold-start UX). **M3-01, M3-02, M3-03, and M3-04 are merged to `main`.** Ready for M4 (`POST /points`, F5 add-point).
 
 ## Done
 - Project docs created: AGENTS.md, CLAUDE.md, GEMINI.md, PRD.md, ARCHITECTURE.md, DESIGN.md, docs/ROADMAP.md, docs/STATUS.md, docs/API-CONTRACT.md, docs/DATA-MODEL.md (**M0-01**).
@@ -35,6 +35,38 @@ M3 - What-if (`POST /predict`, F4 slider, cold-start UX). M3-01, M3-02, and M3-0
 - **M3-01** (branch `feat/m3-01-predict`, merged to `main` at `d789365`): implemented `POST /predict` endpoint with request/response validation, `out_of_range` flag when rainfall exceeds training max, optional `point_ids` filter, and 6 test cases (in-range, out-of-range, filters, edge cases). Integrated `predict_router` into `main.py`. Backend gates: `ruff` clean, `pytest` 85/85 passed.
 - **M3-02** (branch `feat/m3-02-whatif-slider`, merged to `main` at `a19ad3e`): implemented F4 what-if slider with `useWhatIf` hook (debounced API calls ~300ms, in-flight cancellation, `out_of_range` handling), `WhatIfSlider` (bounded to training range, accessible native input), `SimulationBanner` (shown at map top with reset button), `WhatIfPanel` (integrated into `PointDetail`, auto-starts at 50 mm/h), `Label` and `Slider` UI components (native HTML range input with Tailwind styling). What-if predictions applied as overlay on live map data (never writes to Firestore). Added i18n keys for what-if feature (EN/ID). Integrated into `App.tsx` with `useWhatIf` hook, `displayPoints` with `applyPredictions`, passed to `PointPanel`. Web gates: `lint` clean, `typecheck` passed, `build` succeeded, `test` 71/71 passed.
 - **M3-04** (`feat/m3-04-cold-start`, merged to `main`): implemented shared API cold-start retry/timeout wrapper (`web/src/data/apiRetry.ts`) with exponential backoff + jitter (max 4 attempts, 15s attempt timeout; retries only network errors, timeouts, and 502/503/504, never 4xx), pure `idle | waking | ready | failed` state derivation (`waking` after 3s pending/retrying) + `useApiWarmState` hook, `ServerWakingBanner` matching Figma Make `DashboardBanners` (`role="status"`/`aria-live="polite"` informational banner while waking, `role="alert"` + manual "Try again" button on failure), mock cold-start simulation (`VITE_MOCK_COLD_START_MS`, `VITE_MOCK_COLD_START_FAIL_ATTEMPTS` in `web/.env.example`), and non-blocking what-if integration (keeps last successful prediction visible while waking, pending state on slider, cancels in-flight requests on slider change/unmount, reusable by `POST /points`). Verified: `lint`, `typecheck`, `build`, `test` (17 files / 97 tests), and Playwright browser check in EN/ID at 375px and 1280px.
+- **M3-03a** (spike only, no API/frontend changes): extracted `model_shared_pemogan_production_v5_2.joblib` (23.7 MB), `fitur_multisite_v1_1.py`, `PRJ_03_TrainingXGBoost_v5_2_1_MultiSite_SharedModel.ipynb`, `model_manifest_v5_2.json`, and `qa_training_production_v5_2.json` into `ml/` from the local zip (read-only after extraction; not modified). Wrote `backend/scripts/model_spike.py` and pinned `xgboost==3.4.1`, `scikit-learn==1.6.1`, `joblib==1.6.0`, `numpy==2.4.6`, `pandas==2.2.3` in `backend/requirements.txt`. Verified: `ruff check backend/scripts/model_spike.py` clean, `pytest` 85/85 passed, spike script loads bundle and prints J1-J4 predictions for both `B_shared` and `C_upstream_OOF`.
+
+## M3-03a Spike findings
+- **Bundle**: `v5_2_multisite_shared_junction_dynwave` (`mode_data: production`, 4 training sites `L1`-`L4`, 160,000 observations, 36 features, topology `S1>J1;J1>C1>J2;S2>J2;J2>C2>J3;S3>J3;J3>C3>J4;S4>J4;J4>C4>OUT1`).
+- **Training environment**: Python `3.13.18` (Colab Linux, Tesla T4 `device="cuda"`), `xgboost=3.4.1`, `numpy=2.4.6`, `pandas=2.2.3`, `scikit-learn=1.6.1` (from pickled `LogisticRegression` warning). `fitur_multisite_v1_1.py` must be importable as top-level module `fitur_multisite_v1_1` (`PriorClassifier`, `PriorRegressor`, `ProbabilityCalibrator`).
+- **Cross-OS unpickle blocker (Windows only)**: Colab Linux `std::mt19937` `rng_state` (625 tokens) inside XGBoost's pickled UBJSON `Config` fails on Windows MSVC XGBoost with `XGBoostError: input stream corrupted` (`cpu` expects 624 tokens). `model_spike.py` works around this by loading the untouched `Model` UBJSON bytes directly and replacing only `rng_state` + `device="cpu"` (30 boosters patched). Likely not an issue in Linux Docker (`python:3.12-slim`), but needs verification in M3-03 / M5-02. Also note: all boosters emit GPU->CPU fallback warnings because they were trained with `cuda`.
+- **Available architectures** in `bundle["architectures"]`:
+  - `B_shared`: global shared model pack (`threshold=0.7192694660901072`, recall-targeted at `0.90`).
+  - `C_upstream_OOF`: shared model pack + 7 upstream report features derived from `B_shared` (`threshold=0.7436281441521514`).
+  - `A_site_specific`: dict keyed by `L1`-`L4` (rejected by `prediksi_site_baru`).
+- **Per-pack `models` keys**: `clf` (`XGBClassifier`), `ratio` (`raw_xgb`), `volume` (`log_xgb`, Duan smearing), `durasi_banjir_mnt` (`log_xgb`, Duan smearing), `peak_flooding_rate_m3s` (`log_xgb`, Duan smearing), `info`. Each pack also holds `calibrator` (`ProbabilityCalibrator`, Platt scaling, `identity=False`), `threshold`, `oof`, and conformal `intervals` (`volume_m3_q90`, `duration_min_q90`, `peak_m3s_q90`).
+- **Notebook functions**:
+  - `predict_model_set(models, X) -> pd.DataFrame` with columns `prob_raw`, `ratio`, `volume_cond`, `duration_cond`, `peak_cond`, `expected_volume`, `expected_peak`.
+  - `_status_luapan_draf(peak) -> str`: driven strictly by **`peak_flooding_rate_pred`** (not `prob_banjir` or `ratio`): `peak <= 1e-9 -> "Aman (draf)"`, `peak <= 0.05 -> "Waspada (draf)"`, else `"Banjir (draf)"`. Note: because `peak_flooding_rate_pred` is gated by `banjir_pred` (`np.where(flood==1, peak_cond, 0.0)`), a junction below the classifier probability threshold always gets `peak=0.0` / `"Aman (draf)"` even when `rasio_penuh > 1.0` (seen on J4 in the spike!). (Cell 32 also has an alternate draft helper `_status_pemantauan(prob, thr, peak=None)`.)
+  - `prediksi_site_baru(site_profile, hujan_hourly_mm, bundle, architecture="B_shared", forecast_issued_at=None, now_utc=None) -> dict`: returns `site_id`, `model_version`, `architecture`, `template_sha256`, `profile_sha256`, `geographic_coordinates`, `status` (`PREDIKSI_TERSEDIA` | `NO_RAIN_FORECAST` | `TIDAK_DAPAT_DIPREDIKSI`), `alasan` (on fallback), `ringkasan_hujan`, `prediksi_junction` (`J1`-`J4` dicts with `probabilitas_banjir`, `banjir_prediksi`, `rasio_penuh`, `peak_flooding_rate_m3s`, `volume_banjir_m3`, `durasi_banjir_mnt`, `status_luapan_draf`, `interval_*_q90`), `skala_prioritas`, `peringatan_input`, `catatan`.
+- **OOD guardrail & < 6 h rain events**:
+  - `_ood_check(X, bundle)` checks every feature in `bundle["feature_ranges"]` with tolerance `pad = ood_tolerance * max(hi - lo, abs(hi)*1e-6, 1e-6)` where `ood_tolerance = 0.05`.
+  - **CRITICAL**: `feature_ranges["durasi_hujan_jam"]` is **`(6.0, 6.0)`** (constant 6 h in training!). Therefore `span = max(0, 6e-6, 1e-6) = 6e-6`, `pad = 3e-7`, so **any rain event shorter than 6 contiguous hours (`> 0.1 mm/h`) is rejected as OOD (`TIDAK_DAPAT_DIPREDIKSI`)** by `prediksi_site_baru`. Events longer than 6 h are sliced to the wettest 6 h window by `rainfall_features_from_hourly`.
+  - Similarly, `manning_n` has training range `(0.025, 0.025)`, so any value other than `0.025` triggers OOD (`conduit_length_m` is `[30.0, 200.0]`, `local_flow_length_m` is `[47.5, 203.0]`, `hujan_puncak_60m_mm_jam` is `[0.85, 153.77]`, `total_hujan_mm` is `[5.04, 283.42]`).
+- **Contract mismatch to resolve before M3-03**:
+  - Real model requires a fixed 4-junction chain (`J1`-`J4`, 36 engineered features, 6 h hourly rainfall series) instead of the current provisional 6 flat static parameters + scalar rainfall (`mm/h`) in `shared/params.schema.json` / `docs/API-CONTRACT.md`.
+  - Also `ml/model_shared_pemogan_production_v5_2.joblib` is 23.7 MB and currently untracked in git; decide tracking/Git LFS/artifact hosting before committing `ml/`.
+
+- **M3-03** (`feat/m3-03-model-predictor`, merged to `main`): integrated the real multi-site v5.2 XGBoost joblib bundle behind `MODEL_KIND=model` (default remains `stub` so CI and dev without the local `.joblib` keep passing). Added:
+  - `.gitignore`: ignores `ml/*.joblib`, `ml/__pycache__/`, `ml/*.pyc` (local artifact; deploy downloads via `backend/scripts/download_model.py` using `MODEL_URL` + optional `MODEL_SHA256`).
+  - `backend/core/site_profile.py`: pydantic models for `SiteProfileInput` (`C1`-`C4`, `S1`-`S4`), `JunctionPrediction`, `RainSummary`, `OutOfRangeFeature`, `SitePrediction`, `validate_site_profile()`, `derive_site_profile_from_static()`, and `scalar_rainfall_to_hourly()` (centered 6 h design storm weights `[0.10, 0.25, 1.00, 0.35, 0.20, 0.10] * peak` so `durasi_hujan_jam=6.0`, `posisi_puncak_hujan_norm=0.4`, keeping `total_hujan_mm` in-domain up to ~141 mm/h).
+  - `backend/core/model_predictor.py`: `ModelPredictor` implementing `Predictor` with `lru_cache` singleton loading (`MODEL_PATH`, `ML_DIR`, `MODEL_ARCHITECTURE=B_shared|C_upstream_OOF`, default `B_shared`), top-level `fitur_multisite_v1_1` import, cross-OS Linux->Windows XGBoost `rng_state` fallback (loads untouched `Model` UBJSON bytes with local `rng_state` + `device="cpu"`), strict `_ood_check`, `NO_RAIN -> status="unknown"` (`prediction_state="no_rain"`), and `J1`-`J4` output with headline `overflow_rate_m3s = max(peak_flooding_rate_m3s)` and status from `backend/core/config/thresholds.json`.
+  - `backend/core/predictor.py`, `backend/api/main.py` (lifespan warmup loads predictor once at startup), `backend/api/routes/meta.py` (optional `architecture`, `threshold`), `backend/api/routes/predict.py` (accepts optional `hourly_rainfall_mm` and returns optional `prediction_state`, `priority_order`, `junctions`, `rain_summary`, `out_of_range_features`), `backend/core/points_repository.py`, `backend/worker/open_meteo.py` (`fetch_hourly_rainfall`), `backend/worker/store.py`, and `backend/worker/run.py` (uses hourly series when `MODEL_KIND=model`, refuses OOD without extrapolating).
+  - Updated contracts (`docs/API-CONTRACT.md`, `docs/DATA-MODEL.md`) and `backend/.env.example`.
+  - Updated `web/` schemas (`web/src/data/schemas.ts`), `useWhatIf.ts`, EN/ID locales (`web/src/locales/en.json`, `web/src/locales/id.json`), and added `web/src/features/point-detail/JunctionBreakdown.tsx` rendered inside `PointDetail.tsx` when v5.2 junction / `no_rain` / `out_of_range` details are present.
+  - Added contract tests in `backend/tests/test_model_predictor.py` (skipped automatically if local `.joblib` is absent, executed locally with real bundle) and updated `backend/tests/test_predictor.py`.
+  - Backend gates: `ruff check backend` clean, `pytest backend/tests -q` **92 passed** (including real v5.2 bundle tests). Web gates: `npm run lint` clean, `npm run typecheck` passed, `npm run test` **17 files / 97 passed**, `npm run build` succeeded (after fixing 2 ESLint errors in `schemas.ts` and `JunctionBreakdown.tsx`).
 
 ## In progress
 - None
@@ -43,19 +75,17 @@ M3 - What-if (`POST /predict`, F4 slider, cold-start UX). M3-01, M3-02, and M3-0
 - None
 
 ## Next
-- Start M3-03: add `ModelPredictor` (joblib/xgboost) behind `MODEL_KIND` env var; load model once at startup; add contract test using the first model (due Dec 15)
-- Firestore now has `latest`, one reading per demo point, and `meta/system` from the worker (all stub-flagged), so firebase mode shows statuses instead of `unknown`.
-- `GET /meta`, `GET /points`, and `POST /predict` (M3-01) are now implemented; firebase mode uses live API for these endpoints.
-- F4 what-if slider (M3-02) is now live: adjust rainfall to see predicted impact, with debounced calls and simulation banner.
-- Resolve Windows CRLF vs Prettier `format:check` (`endOfLine` / `.gitattributes`) when convenient.
+- Start M4-01 (`POST /points`) with passcode, rate limit, point cap, Bali bounds, and optional `site_profile` validation.
+- Confirm final Civil/Electrical ranges for `L1`-`L4` (raw Pemogan baseline profiles have `area_s1..s4` 0.10-0.66 ha and `L2 lebar` 2.85 m, which are outside v5.2 training ranges `local_area_ha` 2.0-20.0 ha and `channel_width_m` 0.4-1.8 m).
+- Verify `MODEL_KIND=model` loading in Linux Docker (`python:3.12-slim`) during M5-02 and configure `MODEL_URL` + `MODEL_SHA256` for deploy-time download.
 
 ## Blockers and waiting on
 | Item | Owner | Due | State |
 |---|---|---|---|
 | Firebase project | Developer | 2026-12-08 | done - Firebase active on `gen-lang-client-0547563139`, Firestore + Hosting configured |
 | Real points + ranges | Civil | 2026-12-12 | pending - `data/` absent, so the seed used 6 demo points |
-| First model | Electrical | 2026-12-15 | pending |
-| Exact `xgboost` / `scikit-learn` / `joblib` training versions (for `ml/artifacts/model.joblib`) | Electrical | 2026-12-15 | pending |
+| First model | Electrical | 2026-12-15 | received locally in `ml/` (`model_shared_pemogan_production_v5_2.joblib`, v5.2 production) - pending contract alignment before M3-03 |
+| Exact `xgboost` / `scikit-learn` / `joblib` training versions (for `ml/artifacts/model.joblib`) | Electrical | 2026-12-15 | done - `xgboost=3.4.1`, `scikit-learn=1.6.1`, `numpy=2.4.6`, `pandas=2.2.3`, `joblib=1.6.0` (pinned in `backend/requirements.txt`; Python 3.13.18 on Colab Linux) |
 | Final model | Electrical | 2026-12-19 | pending |
 | Figma frames + MCP smoke test | Developer | ASAP | done - Make file `9w0zCpg74atEFJ2sab7DYe` verified via MCP (M0-07); tokens/components ready to apply in M1-05 |
 

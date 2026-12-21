@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import os
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -14,9 +16,17 @@ from backend.api.routes.health import router as health_router
 from backend.api.routes.meta import router as meta_router
 from backend.api.routes.points import router as points_router
 from backend.api.routes.predict import router as predict_router
+from backend.core import get_predictor
 
 # Load .env from backend/ directory for local development (same as worker)
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
+
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    """Warm up and load the configured predictor once at process startup."""
+    get_predictor()
+    yield
 
 
 def _parse_allowed_origins() -> list[str]:
@@ -30,6 +40,7 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="Drainage Overflow Monitor API",
         version="0.1.0",
+        lifespan=_lifespan,
     )
 
     app.add_middleware(

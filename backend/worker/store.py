@@ -20,6 +20,12 @@ from typing import TYPE_CHECKING, Literal, Protocol
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from backend.core.predictor import ModelInfo
+from backend.core.site_profile import (
+    JunctionPrediction,
+    OutOfRangeFeature,
+    PredictionState,
+    RainSummary,
+)
 from backend.core.status import StatusCode
 
 if TYPE_CHECKING:
@@ -46,6 +52,7 @@ class PointRecord:
     params: Mapping[str, float]
     is_demo: bool
     is_stub: bool
+    site_profile: Mapping[str, object] | None = None
 
 
 class WorkerStore(Protocol):
@@ -66,6 +73,11 @@ class WorkerStore(Protocol):
         is_stub: bool,
         observed_at: datetime,
         updated_at: datetime,
+        prediction_state: PredictionState | None = None,
+        priority_order: Sequence[str] | None = None,
+        junctions: Sequence[JunctionPrediction] | None = None,
+        rain_summary: RainSummary | None = None,
+        out_of_range_features: Sequence[OutOfRangeFeature] | None = None,
     ) -> None:
         """Atomically update `latest` and append one reading."""
         ...
@@ -95,6 +107,7 @@ class _PointDocument(BaseModel):
     lat: float
     lng: float
     params: dict[str, float]
+    site_profile: dict[str, object] | None = None
     is_active: bool = True
     is_demo: bool = False
     is_stub: bool = False
@@ -140,6 +153,7 @@ class FirestoreWorkerStore:
                     params=dict(parsed.params),
                     is_demo=parsed.is_demo,
                     is_stub=parsed.is_stub,
+                    site_profile=parsed.site_profile,
                 )
             )
         return tuple(points)
@@ -155,11 +169,16 @@ class FirestoreWorkerStore:
         is_stub: bool,
         observed_at: datetime,
         updated_at: datetime,
+        prediction_state: PredictionState | None = None,
+        priority_order: Sequence[str] | None = None,
+        junctions: Sequence[JunctionPrediction] | None = None,
+        rain_summary: RainSummary | None = None,
+        out_of_range_features: Sequence[OutOfRangeFeature] | None = None,
     ) -> None:
         point_ref = self._db.collection(POINTS_COLLECTION).document(point_id)
         reading_ref = point_ref.collection(READINGS_COLLECTION).document()
 
-        latest = {
+        latest: dict[str, object] = {
             "rainfall_intensity": rainfall_intensity,
             "overflow_rate_m3s": overflow_rate_m3s,
             "status": status,
@@ -167,7 +186,7 @@ class FirestoreWorkerStore:
             "model_version": model_version,
             "is_stub": is_stub,
         }
-        reading = {
+        reading: dict[str, object] = {
             "t": observed_at,
             "rainfall_intensity": rainfall_intensity,
             "overflow_rate_m3s": overflow_rate_m3s,
@@ -176,6 +195,17 @@ class FirestoreWorkerStore:
             "is_stub": is_stub,
             "source": READING_SOURCE_LIVE,
         }
+        if prediction_state is not None:
+            latest["prediction_state"] = prediction_state
+            reading["prediction_state"] = prediction_state
+        if priority_order is not None:
+            latest["priority_order"] = list(priority_order)
+        if junctions is not None:
+            latest["junctions"] = [j.model_dump() for j in junctions]
+        if rain_summary is not None:
+            latest["rain_summary"] = rain_summary.model_dump()
+        if out_of_range_features is not None:
+            latest["out_of_range_features"] = [f.model_dump() for f in out_of_range_features]
 
         batch = self._db.batch()
         batch.update(point_ref, {"latest": latest})

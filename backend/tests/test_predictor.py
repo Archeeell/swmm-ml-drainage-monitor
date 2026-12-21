@@ -40,6 +40,19 @@ def test_get_predictor_defaults_to_stub(monkeypatch: pytest.MonkeyPatch) -> None
     assert predictor.model_info.kind == "stub"
 
 
-def test_get_predictor_unimplemented_model_kind() -> None:
-    with pytest.raises(NotImplementedError):
+def test_get_predictor_rejects_invalid_model_kind() -> None:
+    with pytest.raises(ValueError, match="Unsupported MODEL_KIND"):
+        get_predictor("unknown")
+
+
+def test_get_predictor_model_missing_bundle_raises_file_not_found(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pytest.TempPathFactory
+) -> None:
+    from backend.core.model_predictor import clear_model_cache
+
+    clear_model_cache()
+    missing = tmp_path / "does_not_exist.joblib"  # type: ignore[operator]
+    monkeypatch.setenv("MODEL_PATH", str(missing))
+    with pytest.raises(FileNotFoundError, match="Model bundle not found"):
         get_predictor("model")
+    clear_model_cache()

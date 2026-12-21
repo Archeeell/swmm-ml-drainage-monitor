@@ -37,7 +37,13 @@ Model info and rules the UI needs.
 
 ```json
 {
-  "model": { "kind": "stub", "version": "stub-0", "is_stub": true },
+  "model": {
+    "kind": "stub",
+    "version": "stub-0",
+    "is_stub": true,
+    "architecture": "B_shared",
+    "threshold": 0.71927
+  },
   "params_schema_version": "0.1.0-provisional",
   "rainfall_range": { "min": 0, "max": 150, "unit": "mm/h" },
   "thresholds": { "metric": "overflow_rate_m3s", "unit": "m3/s", "warning_from": 0.001, "flood_from": 0.05, "provisional": true },
@@ -45,6 +51,8 @@ Model info and rules the UI needs.
   "max_points": 20
 }
 ```
+
+`model.architecture` and `model.threshold` are optional (present when `MODEL_KIND=model` with the multi-site v5.2 bundle).
 
 ## GET /points
 
@@ -57,11 +65,14 @@ Request:
 ```json
 {
   "rainfall_intensity": 80,
+  "hourly_rainfall_mm": [0, 8, 20, 80, 28, 16, 8, 0],
   "point_ids": ["abc123"]
 }
 ```
 
-`point_ids` is optional; omitted means all active points.
+- `rainfall_intensity` is required unless `hourly_rainfall_mm` is provided (when `MODEL_KIND=model` and only scalar `rainfall_intensity` is given, the backend builds a documented centered 6-hour design storm `[0.10, 0.25, 1.00, 0.35, 0.20, 0.10] * peak` so `durasi_hujan_jam == 6.0` and `posisi_puncak_hujan_norm == 0.4`).
+- `hourly_rainfall_mm` is optional; when provided, it is passed verbatim to `fitur_multisite_v1_1.rainfall_features_from_hourly` (finite, non-negative mm/h values).
+- `point_ids` is optional; omitted means all active points.
 
 Response 200:
 
@@ -69,15 +80,54 @@ Response 200:
 {
   "rainfall_intensity": 80,
   "out_of_range": false,
-  "model": { "kind": "stub", "version": "stub-0", "is_stub": true },
+  "model": {
+    "kind": "model",
+    "version": "v5_2_multisite_shared_junction_dynwave",
+    "is_stub": false,
+    "architecture": "B_shared",
+    "threshold": 0.71927
+  },
   "computed_at": "2026-12-08T03:00:00Z",
   "predictions": [
-    { "point_id": "abc123", "overflow_rate_m3s": 0.012, "status": "warning" }
+    {
+      "point_id": "abc123",
+      "overflow_rate_m3s": 0.113003,
+      "status": "flood",
+      "prediction_state": "ok",
+      "priority_order": ["J2", "J1", "J3", "J4"],
+      "junctions": [
+        {
+          "junction_id": "J1",
+          "flood_probability": 0.84258,
+          "flood_predicted": true,
+          "full_ratio": 0.6254,
+          "peak_flooding_rate_m3s": 0.043442,
+          "volume_m3": 110.7146,
+          "duration_min": 51.76,
+          "status": "warning",
+          "interval_peak_q90": [0.0, 0.349724],
+          "interval_volume_q90": [0.0, 1768.4809],
+          "interval_duration_q90": [0.0, 186.052]
+        }
+      ],
+      "rain_summary": {
+        "durasi_hujan_jam": 6.0,
+        "hujan_puncak_60m_mm_jam": 80.0,
+        "total_hujan_mm": 160.0,
+        "posisi_puncak_hujan_norm": 0.4,
+        "koef_var_intensitas_hujan": 0.9314,
+        "source": "synthetic_6h_design_storm"
+      },
+      "out_of_range_features": []
+    }
   ]
 }
 ```
 
-- If `rainfall_intensity` is outside `rainfall_range`: respond 200 with `out_of_range: true` and an **empty** `predictions` array. The model is never extrapolated.
+- Headline `overflow_rate_m3s` for a 4-junction site is the worst junction `max(peak_flooding_rate_m3s for j in J1..J4)`; `status` is derived from that value via `backend/core/config/thresholds.json`.
+- Note on gating: in the v5.2 model, `peak_flooding_rate_m3s`, `volume_m3`, and `duration_min` are gated by `flood_predicted` (`0` when `flood_probability < threshold`). Both `flood_probability` and `full_ratio` are always returned verbatim so reviewers can inspect sub-threshold junctions.
+- `prediction_state` is optional (`"ok" | "no_rain" | "out_of_range"`). For `no_rain` or per-point `out_of_range`, `overflow_rate_m3s` is `null` or `0`? For contract safety on numeric fields, `status` is `"unknown"` and `overflow_rate_m3s` is `0` when no prediction was made, with `prediction_state` explicitly stating `"no_rain"` or `"out_of_range"` plus `out_of_range_features` (never labeled `"safe"`!).
+- If scalar `rainfall_intensity` is outside `rainfall_range`: respond 200 with `out_of_range: true` and an **empty** `predictions` array. The model is never extrapolated.
 - Negative or non-numeric values: 422 `validation_error`.
 
 ## POST /points  (add a monitoring point)

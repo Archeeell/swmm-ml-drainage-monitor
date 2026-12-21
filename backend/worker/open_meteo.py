@@ -77,6 +77,49 @@ class RainfallReading:
             raise ValueError("observed_at must be timezone-aware")
 
 
+class _HourlyUnits(BaseModel):
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+    time: str | None = None
+    precipitation: str | None = None
+
+
+class _Hourly(BaseModel):
+    model_config = ConfigDict(extra="ignore", frozen=True, allow_inf_nan=False)
+
+    time: list[str] = Field(min_length=1)
+    precipitation: list[float | None] = Field(min_length=1)
+
+
+class _OpenMeteoHourlyResponse(BaseModel):
+    model_config = ConfigDict(extra="ignore", frozen=True, allow_inf_nan=False)
+
+    latitude: float
+    longitude: float
+    utc_offset_seconds: int = 0
+    hourly_units: _HourlyUnits | None = None
+    hourly: _Hourly
+
+
+@dataclass(frozen=True)
+class HourlyRainfallSeries:
+    """24-hour precipitation series (mm/h) for the multi-site v5.2 model."""
+
+    hourly_mm_h: tuple[float, ...]
+    observed_at: datetime
+    latitude: float
+    longitude: float
+    source: str = "open-meteo"
+
+    def __post_init__(self) -> None:
+        if not self.hourly_mm_h:
+            raise ValueError("hourly_mm_h must be non-empty")
+        if any((not math.isfinite(v) or v < 0.0) for v in self.hourly_mm_h):
+            raise ValueError("hourly_mm_h values must be finite and non-negative")
+        if self.observed_at.tzinfo is None:
+            raise ValueError("observed_at must be timezone-aware")
+
+
 class _CurrentUnits(BaseModel):
     model_config = ConfigDict(extra="ignore", frozen=True)
 
@@ -194,6 +237,55 @@ class OpenMeteoClient:
             f"{self._max_attempts} attempt(s): {last_error}"
         ) from last_error
 
+    def fetch_hourly_rainfall(
+        self,
+        lat: float,
+        lng: float,
+        *,
+        hours: int = 24,
+    ) -> HourlyRainfallSeries:
+        """Fetch hourly precipitation (mm/h) for the multi-site v5.2 model."""
+        self._validate_coordinates(lat, lng)
+        params = {
+            "latitude": lat,
+            "longitude": lng,
+            "hourly": "precipitation",
+            "timezone": "UTC",
+            "precipitation_unit": "mm",
+            "forecast_days": 2,
+        }
+
+        last_error: OpenMeteoError | None = None
+        for attempt in range(1, self._max_attempts + 1):
+            try:
+                response = self._client.get(
+                    self._base_url,
+                    params=params,
+                    timeout=self._timeout,
+                )
+            except httpx.TransportError as exc:
+                last_error = OpenMeteoRequestError(f"network error: {exc}")
+            else:
+                if response.status_code == 200:
+                    return self._parse_hourly_payload(response, lat, lng, hours=hours)
+                reason = self._error_reason(response)
+                if response.status_code not in _RETRYABLE_STATUS_CODES:
+                    raise OpenMeteoResponseError(
+                        f"Open-Meteo rejected the hourly request for ({lat}, {lng}) "
+                        f"with HTTP {response.status_code}: {reason}"
+                    )
+                last_error = OpenMeteoRequestError(
+                    f"HTTP {response.status_code} for ({lat}, {lng}): {reason}"
+                )
+
+            if attempt < self._max_attempts:
+                self._sleep(self._delay_for(attempt))
+
+        raise OpenMeteoRequestError(
+            f"Open-Meteo hourly request for ({lat}, {lng}) failed after "
+            f"{self._max_attempts} attempt(s): {last_error}"
+        ) from last_error
+
     def close(self) -> None:
         """Close the underlying HTTP client when this instance owns it."""
         if self._owns_client:
@@ -266,6 +358,71 @@ class OpenMeteoClient:
             longitude=data.longitude,
         )
 
+    def _parse_hourly_payload(
+        self,
+        response: httpx.Response,
+        lat: float,
+        lng: float,
+        *,
+        hours: int = 24,
+    ) -> HourlyRainfallSeries:
+        try:
+            payload: Any = response.json()
+        except ValueError as exc:
+            raise OpenMeteoResponseError(
+                f"Open-Meteo returned non-JSON content for ({lat}, {lng})"
+            ) from exc
+
+        try:
+            data = _OpenMeteoHourlyResponse.model_validate(payload)
+        except ValidationError as exc:
+            raise OpenMeteoResponseError(
+                f"invalid Open-Meteo hourly response for ({lat}, {lng}): "
+                f"{_format_validation_error(exc)}"
+            ) from exc
+
+        units = data.hourly_units
+        if units is not None and units.precipitation not in (None, "mm"):
+            raise OpenMeteoResponseError(
+                f"unexpected precipitation unit for ({lat}, {lng}): "
+                f"{units.precipitation!r} (expected 'mm')"
+            )
+
+        if len(data.hourly.time) != len(data.hourly.precipitation):
+            raise OpenMeteoResponseError(
+                f"mismatched Open-Meteo hourly lengths for ({lat}, {lng})"
+            )
+
+        raw_vals = data.hourly.precipitation[:hours]
+        cleaned: list[float] = []
+        for val in raw_vals:
+            if val is None or not math.isfinite(val) or val < 0.0:
+                raise OpenMeteoResponseError(
+                    f"invalid hourly precipitation value for ({lat}, {lng}): {val!r}"
+                )
+            cleaned.append(round(float(val), 6))
+
+        try:
+            raw_time = datetime.fromisoformat(data.hourly.time[0])
+        except ValueError as exc:
+            raise OpenMeteoResponseError(
+                f"invalid Open-Meteo hourly timestamp: {data.hourly.time[0]!r}"
+            ) from exc
+
+        if raw_time.tzinfo is None:
+            observed_at = (raw_time - timedelta(seconds=data.utc_offset_seconds)).replace(
+                tzinfo=UTC
+            )
+        else:
+            observed_at = raw_time.astimezone(UTC)
+
+        return HourlyRainfallSeries(
+            hourly_mm_h=tuple(cleaned),
+            observed_at=observed_at,
+            latitude=data.latitude,
+            longitude=data.longitude,
+        )
+
     @staticmethod
     def _parse_observed_at(data: _OpenMeteoResponse) -> datetime:
         try:
@@ -304,6 +461,7 @@ class OpenMeteoClient:
 
 __all__ = [
     "DEFAULT_BASE_URL",
+    "HourlyRainfallSeries",
     "OpenMeteoClient",
     "OpenMeteoError",
     "OpenMeteoRequestError",

@@ -41,13 +41,18 @@ from backend.core.schema import (
     is_within_training_range,
     validate_static_params,
 )
+from backend.core.site_profile import (
+    JunctionPrediction,
+    OutOfRangeFeature,
+    PredictionState,
+    RainSummary,
+)
 from backend.core.status import (
     StatusCode,
     Thresholds,
     get_thresholds,
-    status_from_rate,
 )
-from backend.worker.open_meteo import OpenMeteoClient, RainfallReading
+from backend.worker.open_meteo import HourlyRainfallSeries, OpenMeteoClient, RainfallReading
 from backend.worker.store import (
     FirestoreWorkerStore,
     PointRecord,
@@ -81,6 +86,11 @@ class Prediction:
     rainfall_intensity: float
     overflow_rate_m3s: float
     observed_at: datetime
+    prediction_state: PredictionState = "ok"
+    priority_order: tuple[str, ...] = ()
+    junctions: tuple[JunctionPrediction, ...] = ()
+    rain_summary: RainSummary | None = None
+    out_of_range_features: tuple[OutOfRangeFeature, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -161,24 +171,68 @@ def _predict_point(
     thresholds: Thresholds,
 ) -> Prediction:
     params = _validated_params(point, schema)
-    reading = source.fetch_current_rainfall(point.lat, point.lng)
-    rainfall = reading.rainfall_intensity_mm_h
+    hourly_series: Sequence[float] | None = None
+    if predictor.model_info.kind == "model" and hasattr(source, "fetch_hourly_rainfall"):
+        hourly: HourlyRainfallSeries = source.fetch_hourly_rainfall(point.lat, point.lng)
+        hourly_series = hourly.hourly_mm_h
+        rainfall = max(hourly_series)
+        observed_at = hourly.observed_at
+    else:
+        reading = source.fetch_current_rainfall(point.lat, point.lng)
+        rainfall = reading.rainfall_intensity_mm_h
+        observed_at = reading.observed_at
 
-    if not is_within_training_range(rainfall, schema):
+    if hourly_series is None and not is_within_training_range(rainfall, schema):
         raise RainfallOutOfRangeError(
             f"rainfall {rainfall} mm/h is outside the training range "
             f"({schema.dynamic.min}..{schema.dynamic.max} mm/h); not extrapolated"
         )
 
-    rate = float(predictor.predict(params, rainfall))
+    if hasattr(predictor, "predict_site"):
+        site_pred = predictor.predict_site(
+            params,
+            rainfall,
+            site_profile=point.site_profile,
+            hourly_rainfall_mm=hourly_series,
+            site_id=point.id,
+            lat=point.lat,
+            lng=point.lng,
+            thresholds=thresholds,
+        )
+    else:
+        rate_raw = float(predictor.predict(params, rainfall))
+        if not math.isfinite(rate_raw) or rate_raw < 0:
+            raise ValueError(f"predictor returned an invalid overflow rate: {rate_raw!r}")
+        from backend.core.site_profile import SitePrediction
+        from backend.core.status import status_from_rate
+
+        site_pred = SitePrediction(
+            overflow_rate_m3s=rate_raw,
+            status=status_from_rate(rate_raw, thresholds),
+        )
+    if site_pred.prediction_state == "out_of_range":
+        summary = ", ".join(
+            f"{item.junction_id or 'site'}.{item.feature}={item.value}"
+            for item in site_pred.out_of_range_features[:3]
+        )
+        raise RainfallOutOfRangeError(
+            f"model input outside training domain ({summary}); not extrapolated"
+        )
+
+    rate = float(site_pred.overflow_rate_m3s)
     if not math.isfinite(rate) or rate < 0:
         raise ValueError(f"predictor returned an invalid overflow rate: {rate!r}")
 
     return Prediction(
-        status=status_from_rate(rate, thresholds),
+        status=site_pred.status,
         rainfall_intensity=rainfall,
         overflow_rate_m3s=rate,
-        observed_at=reading.observed_at,
+        observed_at=observed_at,
+        prediction_state=site_pred.prediction_state,
+        priority_order=site_pred.priority_order,
+        junctions=site_pred.junctions,
+        rain_summary=site_pred.rain_summary,
+        out_of_range_features=site_pred.out_of_range_features,
     )
 
 
@@ -212,6 +266,15 @@ def run_worker(
                 thresholds=resolved_thresholds,
             )
             if not dry_run:
+                extra_kwargs: dict[str, object] = {}
+                if model.kind == "model":
+                    extra_kwargs = {
+                        "prediction_state": prediction.prediction_state,
+                        "priority_order": prediction.priority_order or None,
+                        "junctions": prediction.junctions or None,
+                        "rain_summary": prediction.rain_summary,
+                        "out_of_range_features": prediction.out_of_range_features or None,
+                    }
                 store.write_prediction(
                     point.id,
                     rainfall_intensity=prediction.rainfall_intensity,
@@ -221,6 +284,7 @@ def run_worker(
                     is_stub=model.is_stub,
                     observed_at=prediction.observed_at,
                     updated_at=run_at,
+                    **extra_kwargs,
                 )
         except Exception as exc:  # noqa: BLE001 - one bad point must not stop the run
             logger.warning(

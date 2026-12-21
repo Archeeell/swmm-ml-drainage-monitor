@@ -1,17 +1,16 @@
-"""Predictor interface and placeholder StubPredictor.
-
-IMPORTANT: StubPredictor produces placeholder outputs only (is_stub=True)
-and must never be presented as real ML model predictions.
-"""
+"""Predictor interface, placeholder StubPredictor, and factory."""
 
 from __future__ import annotations
 
 import math
 import os
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Literal, Protocol
 
 from pydantic import BaseModel
+
+from backend.core.site_profile import RainSummary, SitePrediction
+from backend.core.status import Thresholds, status_from_rate
 
 
 class ModelInfo(BaseModel):
@@ -20,6 +19,8 @@ class ModelInfo(BaseModel):
     kind: Literal["stub", "model"]
     version: str
     is_stub: bool
+    architecture: str | None = None
+    threshold: float | None = None
 
 
 class Predictor(Protocol):
@@ -32,6 +33,20 @@ class Predictor(Protocol):
 
     def predict(self, static_params: Mapping[str, float], rainfall_intensity: float) -> float:
         """Predict overflow rate in m3/s from static parameters and rainfall (mm/h)."""
+        ...
+
+    def predict_site(
+        self,
+        static_params: Mapping[str, float],
+        rainfall_intensity: float,
+        *,
+        site_profile: Mapping[str, object] | None = None,
+        hourly_rainfall_mm: Sequence[float] | None = None,
+        site_id: str = "SITE",
+        lat: float | None = None,
+        lng: float | None = None,
+        thresholds: Thresholds | None = None,
+    ) -> SitePrediction:
         ...
 
 
@@ -72,12 +87,52 @@ class StubPredictor:
         overflow = max(0.0, runoff - capacity_proxy)
         return round(overflow, 6)
 
+    def predict_site(
+        self,
+        static_params: Mapping[str, float],
+        rainfall_intensity: float,
+        *,
+        site_profile: Mapping[str, object] | None = None,
+        hourly_rainfall_mm: Sequence[float] | None = None,
+        site_id: str = "SITE",
+        lat: float | None = None,
+        lng: float | None = None,
+        thresholds: Thresholds | None = None,
+    ) -> SitePrediction:
+        del site_profile, site_id, lat, lng
+        effective_rain = (
+            max((float(v) for v in hourly_rainfall_mm), default=0.0)
+            if hourly_rainfall_mm is not None
+            else float(rainfall_intensity)
+        )
+        rate = self.predict(static_params, effective_rain)
+        return SitePrediction(
+            overflow_rate_m3s=rate,
+            status=status_from_rate(rate, thresholds),
+            prediction_state="ok",
+            rain_summary=RainSummary(
+                durasi_hujan_jam=0.0,
+                hujan_puncak_60m_mm_jam=round(effective_rain, 6),
+                total_hujan_mm=round(
+                    sum(float(v) for v in hourly_rainfall_mm)
+                    if hourly_rainfall_mm is not None
+                    else effective_rain,
+                    6,
+                ),
+                posisi_puncak_hujan_norm=0.0,
+                koef_var_intensitas_hujan=0.0,
+                source="hourly_series" if hourly_rainfall_mm is not None else "scalar",
+            ),
+        )
+
 
 def get_predictor(kind: str | None = None) -> Predictor:
-    """Instantiate the configured predictor (stub by default)."""
+    """Return the configured predictor (`stub` by default, `model` for v5.2 joblib)."""
     resolved_kind = (kind or os.getenv("MODEL_KIND", "stub")).strip().lower()
     if resolved_kind == "stub":
         return StubPredictor()
-    raise NotImplementedError(
-        f"MODEL_KIND='{resolved_kind}' is not implemented yet (scheduled for M3-03)."
-    )
+    if resolved_kind == "model":
+        from backend.core.model_predictor import get_cached_model_predictor
+
+        return get_cached_model_predictor()
+    raise ValueError(f"Unsupported MODEL_KIND={resolved_kind!r}; expected 'stub' or 'model'.")

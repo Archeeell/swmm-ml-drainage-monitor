@@ -1,0 +1,94 @@
+{
+  "training": "v5_2_multisite_shared_junction_dynwave",
+  "mode": "production",
+  "status": "LULUS",
+  "n_sites": 4,
+  "n_observations": 160000,
+  "n_features": 36,
+  "n_train": 128000,
+  "n_test": 32000,
+  "checks": [
+    {
+      "Pemeriksaan": "Dataset multi-site nonempty",
+      "Status": "PASS",
+      "Rincian": "160000 observasi"
+    },
+    {
+      "Pemeriksaan": "Satu baris per site-scenario-junction",
+      "Status": "PASS",
+      "Rincian": "kunci komposit unik"
+    },
+    {
+      "Pemeriksaan": "Empat junction per site-skenario",
+      "Status": "PASS",
+      "Rincian": "jumlah 4 per grup"
+    },
+    {
+      "Pemeriksaan": "Site/junction/koordinat tidak masuk fitur",
+      "Status": "PASS",
+      "Rincian": "metadata dikecualikan dari X"
+    },
+    {
+      "Pemeriksaan": "Fitur dan target finite",
+      "Status": "PASS",
+      "Rincian": "tidak ada NaN/Inf"
+    },
+    {
+      "Pemeriksaan": "Group train-test tidak overlap",
+      "Status": "PASS",
+      "Rincian": "scenario_group terpisah"
+    },
+    {
+      "Pemeriksaan": "Shared model B tersedia",
+      "Status": "PASS",
+      "Rincian": "estimator global"
+    },
+    {
+      "Pemeriksaan": "Chain C memakai upstream OOF",
+      "Status": "PASS",
+      "Rincian": "fitur upstream dibuat Group-OOF"
+    },
+    {
+      "Pemeriksaan": "Bundle dapat dimuat ulang",
+      "Status": "PASS",
+      "Rincian": "/content/drive/MyDrive/03_Engineering & Projects/01-Active Projects/IARC ITS 2026/DrainaseModel_KTI_ITS/04_Output/model_shared_pemogan_production_v5_2.joblib"
+    },
+    {
+      "Pemeriksaan": "Adapter B dan C memberi 4 junction",
+      "Status": "PASS",
+      "Rincian": "B=PREDIKSI_TERSEDIA, C=PREDIKSI_TERSEDIA"
+    },
+    {
+      "Pemeriksaan": "Profil statis manual tanpa .inp dapat diprediksi",
+      "Status": "PASS",
+      "Rincian": "PREDIKSI_TERSEDIA"
+    },
+    {
+      "Pemeriksaan": "Profil manual yang diubah setelah fingerprint ditolak",
+      "Status": "PASS",
+      "Rincian": "TIDAK_DAPAT_DIPREDIKSI"
+    },
+    {
+      "Pemeriksaan": "Profil .inp yang diubah setelah ekstraksi ditolak",
+      "Status": "PASS",
+      "Rincian": "TIDAK_DAPAT_DIPREDIKSI"
+    },
+    {
+      "Pemeriksaan": "Profil manual di luar domain training ditolak",
+      "Status": "PASS",
+      "Rincian": "TIDAK_DAPAT_DIPREDIKSI"
+    },
+    {
+      "Pemeriksaan": "Tidak ada hujan tidak ditandai Aman",
+      "Status": "PASS",
+      "Rincian": "NO_RAIN_FORECAST"
+    },
+    {
+      "Pemeriksaan": "Hujan NaN ditolak",
+      "Status": "PASS",
+      "Rincian": "TIDAK_DAPAT_DIPREDIKSI"
+    }
+  ],
+  "timestamp": "2026-12-21T01:59:26.104348+00:00",
+  "warning": "Production dataset."
+}
