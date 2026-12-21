@@ -64,7 +64,7 @@ Today is the start: **2026-12-07**. Deadline: **2026-12-21**. Feature freeze: **
 
 - [x] M5-01 Deploy the frontend to Firebase Hosting. (`https://gen-lang-client-0547563139.web.app`, built with `VITE_DATA_SOURCE=firebase` and `VITE_API_BASE_URL=https://drainage-overflow-monitor-api.vercel.app/api/v1`.)
 - [x] M5-02 Deploy FastAPI to a free host (deployed on **Vercel Hobby** Python 3.12, `https://drainage-overflow-monitor-api.vercel.app`, `sin1`, v5.2 model loaded with `is_stub: false`).
-- [x] M5-03 Hourly worker workflow in GitHub Actions with secrets; check run time stays short. (Branch `feat/m5-03-worker-workflow`: `.github/workflows/worker.yml` + `docs/DEPLOY-WORKER.md`; secrets set; local dry-run 30.6s + model download 3.9s; live Actions run after merge.)
+- [x] M5-03 Hourly worker workflow in GitHub Actions with secrets; check run time stays short. (Merged to `main` at `89deb5f`: `.github/workflows/worker.yml` + `docs/DEPLOY-WORKER.md`; secrets set; local dry-run 30.6s + model download 3.9s.)
 - [ ] M5-04 Responsive pass (375, 768, 1280) and accessibility pass (keyboard, contrast, labels).
 - [ ] M5-05 Full ID/EN pass on every screen.
 - [ ] M5-06 **Freeze Dec 18**: tag `v1.0-freeze`. After this: bug fixes and the model swap only.
