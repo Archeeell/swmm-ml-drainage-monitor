@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "fluid": true,
+  "regions": ["sin1"],
+  "functions": {
+    "backend/api/main.py": {
+      "maxDuration": 60,
+      "excludeFiles": "{web/**,data/**,docs/**,.agents/**,.github/**,.firebase/**,backend/tests/**,backend/scripts/model_spike.py,ml/*.ipynb,*.md}"
+    }
+  }
+}

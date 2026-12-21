@@ -128,6 +128,10 @@ def download_model(
 
 
 def main() -> int:
+    model_kind = os.getenv("MODEL_KIND", "stub").strip().lower()
+    if model_kind != "model" and os.getenv("VERCEL") == "1":
+        print(f"skipping model download (MODEL_KIND={model_kind!r})")
+        return 0
     return download_model(
         url=os.getenv("MODEL_URL", ""),
         target=_resolve_target(),

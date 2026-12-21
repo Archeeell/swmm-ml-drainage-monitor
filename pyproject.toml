@@ -1,0 +1,10 @@
+[project]
+name = "drainage-overflow-monitor-api"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+
+[tool.vercel]
+entrypoint = "backend.api.main:app"
+
+[tool.vercel.scripts]
+build = "python -m backend.scripts.download_model"

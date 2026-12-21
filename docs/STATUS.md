@@ -5,7 +5,7 @@ Handoff file between agent sessions. **Overwrite the "Current state" sections at
 Last updated: 2026-12-21 by: Antigravity Agent
 
 ## Current milestone
-M5 - Release and freeze (`M5-01`–`M5-06`). **M5-01** is merged and deployed to Firebase Hosting (`https://gen-lang-client-0547563139.web.app`). **M5-02** container/Render prep is merged to `main`; awaiting artifact upload and live Render deploy.
+M5 - Release and freeze (`M5-01`–`M5-06`). **M5-01** is merged and deployed to Firebase Hosting (`https://gen-lang-client-0547563139.web.app`). **M5-02** Vercel migration is merged to `main` and GitHub Release `model-v5.2` is uploaded; awaiting live Vercel deploy.
 
 ## Done
 - Project docs created: AGENTS.md, CLAUDE.md, GEMINI.md, PRD.md, ARCHITECTURE.md, DESIGN.md, docs/ROADMAP.md, docs/STATUS.md, docs/API-CONTRACT.md, docs/DATA-MODEL.md (**M0-01**).
@@ -77,16 +77,17 @@ M5 - Release and freeze (`M5-01`–`M5-06`). **M5-01** is merged and deployed to
   - `web/src/features/add-point/AddPointDialog.test.tsx`: dynamic form generation from custom `specs` (localized ID labels, units, range hints, client-side rejection, comma decimal submit) and `aria-invalid` / `aria-describedby` wiring verification.
 
 - **M5-01** (`chore/m5-01-deploy-hosting`, merged to `main`): added Firebase Hosting `Cache-Control` headers in `firebase.json` (`immutable` 1 year for `/assets/**`, `no-cache` for `/index.html`). Built `web/` with `VITE_DATA_SOURCE=firebase` (gates passed: `lint`, `typecheck`, `test` 19 files / 121 tests, `build`; note Vite chunk-size warning for `index-*.js` ~1.6 MB) and deployed to Firebase Hosting: `https://gen-lang-client-0547563139.web.app`. Verified live in Playwright at 1280px (EN/ID) and 375px (ID): Firestore realtime `Listen/channel` returns 200, 6 demo markers render with demo badge, point detail, 24h history chart, and bottom sheet work. Only expected errors are `net::ERR_CONNECTION_REFUSED` to `http://localhost:8000/api/v1/meta` until M5-02 deploys FastAPI and updates `VITE_API_BASE_URL`.
-- **M5-02 (prep complete, awaiting live deploy on Render)** (`feat/m5-02-deploy-api`, merged to `main`): chose **Render Free** (0.1 CPU / 512 MB RAM, Singapore region, 750 free hrs/mo, 15 min idle spin-down; verified 2026-12-21 that HF Spaces Docker now requires a paid PRO/Team plan). Added `Dockerfile` (`python:3.12-slim` + `libgomp1`, non-root `app` user, single uvicorn worker, healthcheck, minimal `ml/` metadata/feature module), `.dockerignore`, `backend/docker-entrypoint.sh` (runs `download_model` when `MODEL_KIND=model`, then execs uvicorn with `--proxy-headers`), `render.yaml` (`MODEL_KIND=model`, `MODEL_SHA256` pinned to `cfdb51be...e75b`, `ALLOWED_ORIGINS` includes Firebase Hosting origin, `sync: false` secrets), and `docs/DEPLOY-API.md` runbook. Updated `backend/scripts/download_model.py` (+ `backend/.env.example`) to support optional `MODEL_AUTH_TOKEN` for private GitHub Release asset downloads with safe URL logging, and added `backend/tests/test_download_model.py` (7 tests). Gates: `ruff check backend` clean, `pytest backend/tests -q` **123 passed**. Docker Desktop daemon was not running locally, so the container build & live Render deploy still need to be executed by the user.
+- **M5-02 (Render prep superseded by Vercel migration)** (`feat/m5-02-deploy-api`, merged to `main`): Render Free Docker (`New → Blueprint` and `New → Web Service`) both prompted for a credit card in the Dashboard UI; HF Spaces Docker requires a paid plan; Railway Free drops to 512 MB RAM after the 30-day trial.
+- **M5-02 (migrated to Vercel Hobby, awaiting live deploy)** (`chore/m5-02-migrate-vercel`, merged to `main`): switched FastAPI API hosting to **Vercel Hobby** (no credit card, native FastAPI Python 3.12, 2 GB RAM, 300s max duration, 64 KB env vars, `sin1` region, 500 MB standard bundle / 5 GB Large Functions beta on Fluid Compute). Removed `render.yaml`, `Dockerfile`, `.dockerignore`, and `backend/docker-entrypoint.sh`. Added root `pyproject.toml` (`tool.vercel.entrypoint = "backend.api.main:app"`, `[tool.vercel.scripts] build = "python -m backend.scripts.download_model"`), root `requirements.txt` (runtime-only deps without `pytest`/`ruff`/`uvicorn[standard]`), `vercel.json` (`fluid: true`, `regions: ["sin1"]`, `maxDuration: 60`, `excludeFiles`), and `.vercelignore`. Updated `backend/scripts/download_model.py` (+ test in `backend/tests/test_download_model.py`) to skip downloading on Vercel when `MODEL_KIND != "model"`. Rewrote `docs/DEPLOY-API.md` for Vercel. GitHub Release `model-v5.2` is uploaded (`model_shared_pemogan_production_v5_2.joblib`, asset ID `914557315`, 23,710,457 bytes).
 
 ## In progress
-- **M5-02**: upload `ml/model_shared_pemogan_production_v5_2.joblib` to a GitHub Release, create the Render Blueprint service from `render.yaml`, verify Linux load/RAM usage, then redeploy Hosting with `VITE_API_BASE_URL=https://<render-url>/api/v1`.
+- **M5-02**: `chore/m5-02-migrate-vercel` merged to `main`; GitHub Release `model-v5.2` already uploaded (`model_shared_pemogan_production_v5_2.joblib`, asset ID `914557315`). Next: push `main`, create/deploy the Vercel project with `MODEL_URL` + secrets, verify `/api/v1/health` & `/api/v1/meta` (`kind: "model"`, `is_stub: false`), then rebuild & redeploy Firebase Hosting with `VITE_API_BASE_URL=https://<vercel-url>/api/v1`.
 
 ## Branches awaiting merge
 - None
 
 ## Next
-- Follow `docs/DEPLOY-API.md` to upload the model artifact, deploy on Render Free, verify `/api/v1/health` + `/api/v1/meta` (`kind: "model"`, `is_stub: false`) and 512 MB RAM headroom, then rebuild & redeploy Firebase Hosting with the production `VITE_API_BASE_URL`.
+- Push `main`, then follow `docs/DEPLOY-API.md` step 2 to import the repo on Vercel Hobby (`MODEL_URL=https://api.github.com/repos/Archeeell/swmm-ml-drainage-monitor/releases/assets/914557315`), verify `/api/v1/health` + `/api/v1/meta` (`kind: "model"`, `is_stub: false`) and Linux bundle size/load, then rebuild & redeploy Firebase Hosting with the production `VITE_API_BASE_URL`.
 - Perform manual browser verification of Add Point dialog at 375px and 1280px in both ID and EN (could not run Playwright automatically here).
 - Confirm final Civil/Electrical ranges for `L1`-`L4` (raw Pemogan baseline profiles have `area_s1..s4` 0.10-0.66 ha and `L2 lebar` 2.85 m, which are outside v5.2 training ranges `local_area_ha` 2.0-20.0 ha and `channel_width_m` 0.4-1.8 m).
 
@@ -107,7 +108,7 @@ M5 - Release and freeze (`M5-01`–`M5-06`). **M5-01** is merged and deployed to
 - Rainfall training range (slider limits).
 
 ## Notes for the next agent
-- Docker base image for the FastAPI host (task M5-02) must be `python:3.12-slim`.
+- Python runtime version for Vercel (task M5-02) is pinned to 3.12 via root `pyproject.toml` and `backend/.python-version`.
 - After merging `feat/m0-02-scaffold-web`, run `npm install` inside `web/`.
 - Backend local `.venv` must use Python 3.12 (`py -3.12 -m venv .venv`, then `pip install -r requirements.txt`).
 - Run the worker from the repo root: `.\backend\.venv\Scripts\python.exe -m backend.worker.run --dry-run` (or without `--dry-run` to write). It loads `backend/.env`; relative credential paths resolve against the repo root.
