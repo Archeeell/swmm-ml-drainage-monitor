@@ -203,6 +203,12 @@ export function useWhatIf(dataSource: DataSource): UseWhatIfResult {
             rainfall_intensity: state.predictions.rainfall_intensity,
             overflow_rate_m3s: prediction.overflow_rate_m3s,
             status: prediction.status,
+            prediction_state: prediction.prediction_state ?? undefined,
+            priority_order: prediction.priority_order ?? undefined,
+            junctions: prediction.junctions ?? undefined,
+            rain_summary: prediction.rain_summary ?? undefined,
+            out_of_range_features:
+              prediction.out_of_range_features ?? undefined,
           },
         };
       });

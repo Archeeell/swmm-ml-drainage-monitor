@@ -44,6 +44,15 @@
     "errorBody": "Gagal memuat titik pemantauan. Coba lagi."
   },
   "point": {
+    "junctionBreakdown": "Rincian junction (J1–J4)",
+    "junctionProbability": "Prob. banjir",
+    "junctionRatio": "Rasio penuh",
+    "junctionVolume": "Volume",
+    "junctionDuration": "Durasi",
+    "junctionPeak": "Debit puncak",
+    "noRainNote": "Tidak ada kejadian hujan terdeteksi; model tidak dievaluasi pada periode kering.",
+    "oodNote": "Di luar domain pelatihan model (tidak diekstrapolasi).",
+    "syntheticRainNote": "Intensitas skalar diperluas menjadi profil hujan desain 6 jam.",
     "detailsLabel": "Detail titik pantau",
     "backToAll": "Semua titik",
     "closeDetail": "Tutup detail titik",

@@ -1,6 +1,13 @@
-# TODO: pin xgboost / scikit-learn / joblib to the exact versions used for
-# training once the Electrical teammate confirms them (needed for loading
-# ml/artifacts/model.joblib).
+# Pinned ML runtime versions matching ml/model_shared_pemogan_production_v5_2.joblib.
+# Note: scikit-learn 1.6.1 is pinned to match the pickled ProbabilityCalibrator
+# (LogisticRegression). Bundle metadata records python=3.13.18 (Colab Linux);
+# backend stays on Python 3.12 (see backend/scripts/model_spike.py for the
+# cross-OS XGBoost rng_state note).
+xgboost==3.4.1
+scikit-learn==1.6.1
+joblib==1.6.0
+numpy==2.4.6
+pandas==2.2.3
 
 fastapi>=0.115,<1.0
 uvicorn[standard]>=0.32,<1.0

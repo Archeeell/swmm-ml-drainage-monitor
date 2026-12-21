@@ -30,8 +30,51 @@ export const ModelInfoSchema = z.object({
   kind: z.enum(["stub", "model"]),
   version: z.string().min(1),
   is_stub: z.boolean(),
+  architecture: z.string().optional(),
+  threshold: z.number().optional(),
 });
 export type ModelInfo = z.infer<typeof ModelInfoSchema>;
+
+export const PredictionStateSchema = z.enum(["ok", "no_rain", "out_of_range"]);
+export type PredictionState = z.infer<typeof PredictionStateSchema>;
+
+export const JunctionIdSchema = z.enum(["J1", "J2", "J3", "J4"]);
+export type JunctionId = z.infer<typeof JunctionIdSchema>;
+
+export const JunctionPredictionSchema = z.object({
+  junction_id: JunctionIdSchema,
+  flood_probability: z.number().min(0).max(1),
+  flood_predicted: z.boolean(),
+  full_ratio: z.number().nonnegative(),
+  peak_flooding_rate_m3s: z.number().nonnegative(),
+  volume_m3: z.number().nonnegative(),
+  duration_min: z.number().nonnegative(),
+  status: StatusCodeSchema,
+  interval_peak_q90: z.tuple([z.number(), z.number()]).nullable().optional(),
+  interval_volume_q90: z.tuple([z.number(), z.number()]).nullable().optional(),
+  interval_duration_q90: z.tuple([z.number(), z.number()]).nullable().optional(),
+});
+export type JunctionPrediction = z.infer<typeof JunctionPredictionSchema>;
+
+export const RainSummarySchema = z.object({
+  durasi_hujan_jam: z.number().nonnegative(),
+  hujan_puncak_60m_mm_jam: z.number().nonnegative(),
+  total_hujan_mm: z.number().nonnegative(),
+  posisi_puncak_hujan_norm: z.number().min(0).max(1),
+  koef_var_intensitas_hujan: z.number().nonnegative(),
+  source: z
+    .enum(["hourly_series", "synthetic_6h_design_storm", "scalar"])
+    .optional(),
+});
+export type RainSummary = z.infer<typeof RainSummarySchema>;
+
+export const OutOfRangeFeatureSchema = z.object({
+  junction_id: JunctionIdSchema.nullable().optional(),
+  feature: z.string().min(1),
+  value: z.number(),
+  training_range: z.tuple([z.number(), z.number()]),
+});
+export type OutOfRangeFeature = z.infer<typeof OutOfRangeFeatureSchema>;
 
 export const LatestPredictionSchema = z.object({
   rainfall_intensity: z.number().nonnegative(),
@@ -40,6 +83,11 @@ export const LatestPredictionSchema = z.object({
   updated_at: IsoUtcDatetimeSchema,
   model_version: z.string().min(1),
   is_stub: z.boolean(),
+  prediction_state: PredictionStateSchema.optional(),
+  priority_order: z.array(z.string().min(1)).optional(),
+  junctions: z.array(JunctionPredictionSchema).optional(),
+  rain_summary: RainSummarySchema.nullable().optional(),
+  out_of_range_features: z.array(OutOfRangeFeatureSchema).optional(),
 });
 export type LatestPrediction = z.infer<typeof LatestPredictionSchema>;
 
@@ -134,16 +182,29 @@ export type ApiMeta = z.infer<typeof ApiMetaSchema>;
 export const HistoryRangeSchema = z.enum(["24h", "7d"]);
 export type HistoryRange = z.infer<typeof HistoryRangeSchema>;
 
-export const WhatIfPredictRequestSchema = z.object({
-  rainfall_intensity: z.number().nonnegative(),
-  point_ids: z.array(z.string().min(1)).optional(),
-});
+export const WhatIfPredictRequestSchema = z
+  .object({
+    rainfall_intensity: z.number().nonnegative().optional(),
+    hourly_rainfall_mm: z.array(z.number().nonnegative()).min(1).optional(),
+    point_ids: z.array(z.string().min(1)).optional(),
+  })
+  .refine(
+    (val) =>
+      val.rainfall_intensity !== undefined ||
+      val.hourly_rainfall_mm !== undefined,
+    { error: "Either rainfall_intensity or hourly_rainfall_mm is required" },
+  );
 export type WhatIfPredictRequest = z.infer<typeof WhatIfPredictRequestSchema>;
 
 export const WhatIfPredictionItemSchema = z.object({
   point_id: z.string().min(1),
   overflow_rate_m3s: z.number().nonnegative(),
   status: StatusCodeSchema,
+  prediction_state: PredictionStateSchema.nullable().optional(),
+  priority_order: z.array(z.string().min(1)).nullable().optional(),
+  junctions: z.array(JunctionPredictionSchema).nullable().optional(),
+  rain_summary: RainSummarySchema.nullable().optional(),
+  out_of_range_features: z.array(OutOfRangeFeatureSchema).nullable().optional(),
 });
 export type WhatIfPredictionItem = z.infer<typeof WhatIfPredictionItemSchema>;
 

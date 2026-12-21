@@ -29,6 +29,7 @@ import {
 } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import type { SheetSnap } from "@/features/point-detail/sheetSnaps";
+import { JunctionBreakdown } from "@/features/point-detail/JunctionBreakdown";
 import { ParamList } from "@/features/point-detail/ParamList";
 
 export type PanelVariant = "panel" | "sheet";
@@ -301,6 +302,16 @@ export function PointDetail({
               defaultRainfall={
                 latest ? Math.round(latest.rainfall_intensity) : 50
               }
+              className={cn("mt-4", inset)}
+            />
+          )}
+
+          {latest && (
+            <JunctionBreakdown
+              junctions={latest.junctions}
+              predictionState={latest.prediction_state}
+              rainSummary={latest.rain_summary}
+              outOfRangeFeatures={latest.out_of_range_features}
               className={cn("mt-4", inset)}
             />
           )}

@@ -14,3 +14,6 @@ __pycache__/
 .claude/
 .gemini/
 .opencode/
+ml/*.joblib
+ml/__pycache__/
+ml/*.pyc

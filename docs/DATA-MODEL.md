@@ -11,9 +11,34 @@ Firestore schema, parameter schema, status rules, and the register of provisiona
 
 ## 2. Parameters
 
-Defined once in `shared/params.schema.json` (provisional). Each parameter has `key`, `label.en`, `label.id`, `unit`, `min`, `max`, `step`. There are 6 static parameters (stored per point) and 1 dynamic parameter (`rainfall_intensity`, mm/h). `model_input_order` fixes the feature order passed to the model.
+Defined once in `shared/params.schema.json` (provisional). Each parameter has `key`, `label.en`, `label.id`, `unit`, `min`, `max`, `step`. There are 6 static summary parameters (stored per point) and 1 dynamic parameter (`rainfall_intensity`, mm/h). `model_input_order` fixes the feature order for the stub/summary schema.
 
-Rules: frontend forms, backend validation, and labels are all generated from this file. Never hardcode parameter keys or ranges elsewhere.
+### Multi-site v5.2 4-junction `site_profile` (optional on `points/{id}`)
+
+The real v5.2 model (`model_shared_pemogan_production_v5_2.joblib`) operates on a fixed 4-junction chain (`S1>J1;J1>C1>J2;S2>J2;J2>C2>J3;S3>J3;J3>C3>J4;S4>J4;J4>C4>OUT1`) with 36 engineered features built by `ml/fitur_multisite_v1_1.py`. Each compatible point may store a validated `site_profile`:
+
+```json
+{
+  "jenis_material": 1,
+  "geometry_by_conduit": {
+    "C1": { "shape": "RECT_OPEN", "tinggi": 1.0, "lebar": 1.2, "talud_kiri": 0.0, "talud_kanan": 0.0 }
+  },
+  "manning_by_conduit": { "C1": 0.025, "C2": 0.025, "C3": 0.025, "C4": 0.025 },
+  "conduits": {
+    "C1": { "s0": 0.004, "length_m": 120.0 }
+  },
+  "subcatchments": {
+    "S1": { "area_ha": 5.5, "impervious_percent": 65.0, "slope_percent": 1.5, "flow_length_m": 120.0 }
+  }
+}
+```
+
+- All four conduits (`C1`-`C4`) and subcatchments (`S1`-`S4`) are required.
+- Validated by `backend/core/site_profile.py` using `fitur_multisite_v1_1.profile_from_parameters()` and `verify_site_profile_integrity()`.
+- Feature ranges enforced by `bundle["feature_ranges"]` with `ood_tolerance = 0.05`. Notable constant training features: `durasi_hujan_jam` = `[6.0, 6.0]` and `manning_n` = `[0.025, 0.025]`.
+- Note on Civil `L1`-`L4` raw metadata: the four Pemogan baseline profiles (`area_s1..s4` 0.10-0.66 ha, `L2 lebar` 2.85 m, some `s0` < 0.0005) fall outside the v5.2 training domain (`local_area_ha` 2.0-20.0 ha, `channel_width_m` 0.4-1.8 m, `conduit_slope` 0.0005-0.01). Do **not** silently rescale or claim dummy profiles as real field data; Civil/Electrical must confirm final ranges/retraining before seeding non-demo points.
+
+Rules: frontend forms, backend validation, and labels for the 6 summary parameters are generated from `shared/params.schema.json`. Never hardcode parameter keys or ranges elsewhere.
 
 ## 3. Status
 
@@ -57,12 +82,19 @@ The frontend maps the code to label, color, and shape (`DESIGN.md`).
     "status": "safe",
     "updated_at": "<Timestamp>",
     "model_version": "stub-0",
-    "is_stub": true
+    "is_stub": true,
+    "prediction_state": "ok",
+    "priority_order": ["J1", "J2", "J3", "J4"],
+    "junctions": [],
+    "rain_summary": null,
+    "out_of_range_features": []
   }
 }
 ```
 
 - `params` keys must exactly match `shared/params.schema.json` static keys.
+- `site_profile` (optional) holds the validated 4-junction chain inputs (`C1`-`C4`, `S1`-`S4`) required by the v5.2 model (`MODEL_KIND=model`).
+- `latest.prediction_state`, `latest.priority_order`, `latest.junctions`, `latest.rain_summary`, and `latest.out_of_range_features` are optional (written by the v5.2 `ModelPredictor`; omitted by `StubPredictor`).
 - `is_demo`: true for dummy points that did not come from Civil data.
 - `is_stub`: true when the point itself is placeholder data (demo seed). Real points seeded from `data/points.json` are `false`; predictions carry their own `latest.is_stub`.
 - `latest` is absent until the first prediction (UI shows `unknown`).

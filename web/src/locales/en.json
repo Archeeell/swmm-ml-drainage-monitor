@@ -44,6 +44,15 @@
     "errorBody": "Could not load monitoring points. Try again."
   },
   "point": {
+    "junctionBreakdown": "Junction breakdown (J1–J4)",
+    "junctionProbability": "Flood prob.",
+    "junctionRatio": "Full ratio",
+    "junctionVolume": "Volume",
+    "junctionDuration": "Duration",
+    "junctionPeak": "Peak rate",
+    "noRainNote": "No rain event detected; model is not evaluated on dry periods.",
+    "oodNote": "Outside the model training domain (not extrapolated).",
+    "syntheticRainNote": "Scalar intensity expanded to a 6 h design storm profile.",
     "detailsLabel": "Monitoring point details",
     "backToAll": "All points",
     "closeDetail": "Close point details",

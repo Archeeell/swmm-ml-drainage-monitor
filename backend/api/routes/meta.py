@@ -19,6 +19,8 @@ class ModelInfoResponse(BaseModel):
     kind: str
     version: str
     is_stub: bool
+    architecture: str | None = None
+    threshold: float | None = None
 
 
 class RainfallRangeResponse(BaseModel):
@@ -76,6 +78,8 @@ def get_meta() -> MetaResponse:
             kind=model_info.kind,
             version=model_info.version,
             is_stub=model_info.is_stub,
+            architecture=model_info.architecture,
+            threshold=model_info.threshold,
         ),
         params_schema_version=schema.version,
         rainfall_range=RainfallRangeResponse(

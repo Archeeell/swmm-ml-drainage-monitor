@@ -18,6 +18,14 @@ if TYPE_CHECKING:
     from google.cloud.firestore import Client
 
 
+from backend.core.site_profile import (
+    JunctionPrediction,
+    OutOfRangeFeature,
+    PredictionState,
+    RainSummary,
+)
+
+
 class PointLatest(BaseModel):
     """Latest prediction for a point (matches `points/{id}.latest` in DATA-MODEL.md)."""
 
@@ -29,6 +37,11 @@ class PointLatest(BaseModel):
     updated_at: datetime
     model_version: str
     is_stub: bool
+    prediction_state: PredictionState | None = None
+    priority_order: list[str] | None = None
+    junctions: list[JunctionPrediction] | None = None
+    rain_summary: RainSummary | None = None
+    out_of_range_features: list[OutOfRangeFeature] | None = None
 
 
 class PointDocument(BaseModel):
@@ -40,6 +53,7 @@ class PointDocument(BaseModel):
     lat: float
     lng: float
     params: dict[str, float]
+    site_profile: dict[str, object] | None = None
     is_active: bool = True
     is_demo: bool = False
     is_stub: bool = False
@@ -60,6 +74,7 @@ class PointSummary:
     is_stub: bool
     created_at: datetime
     latest: PointLatest | None
+    site_profile: dict[str, object] | None = None
 
 
 class PointsRepository(Protocol):
@@ -118,6 +133,7 @@ class FirestorePointsRepository:
                     is_stub=parsed.is_stub,
                     created_at=parsed.created_at,
                     latest=parsed.latest,
+                    site_profile=parsed.site_profile,
                 )
             )
         return tuple(points)
