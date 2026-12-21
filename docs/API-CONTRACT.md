@@ -165,6 +165,10 @@ Response 201:
 
 Errors: 401 `unauthorized`, 429 `rate_limited`, 409 `point_limit_reached`, 422 `validation_error` or `out_of_bounds` (with `fields`).
 
+Optional `site_profile` field (same shape as `points/{id}.site_profile` in `docs/DATA-MODEL.md`) is validated when provided. Initial reading uses `source: "add_point"`. If Open-Meteo fails or initial rainfall/features are outside the model training range, the point is still created without `latest` or an initial reading (never extrapolated); the hourly worker populates it later.
+
+Passcode check uses constant-time comparison (`hmac.compare_digest`) against `ADMIN_PASSCODE` and fails closed with 401 when unset. Rate limiting uses `RATE_LIMIT_POINTS_PER_HOUR` (default 10/hour per client IP, in-memory sliding window). Point cap uses `MAX_POINTS` (default 20 active points).
+
 ## Frontend usage
 
 - All calls go through `DataSource` (`web/src/data/`): `predictWhatIf(rainfall)` and `createPoint(input, passcode)`. The `mock` implementation mirrors these shapes exactly.

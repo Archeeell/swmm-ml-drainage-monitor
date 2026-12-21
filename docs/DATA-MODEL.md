@@ -118,7 +118,7 @@ Query for charts: `orderBy("t", "desc")` with a time range and limit. Needs a si
 
 - `t` is the Open-Meteo observation time; `latest.updated_at` is the worker run time.
 - The worker writes `latest` and the new reading in one atomic batch, so the UI never sees a latest value without its reading.
-- `source: "live"` marks a scheduled worker reading (`add-point` uses its own value).
+- `source: "live"` marks a scheduled worker reading; `source: "add_point"` marks the immediate first reading written by `POST /points`.
 - If rainfall is outside the model training range, the worker does **not** extrapolate: that point is left untouched and counted as a failed point in the run.
 
 ### `meta/system`

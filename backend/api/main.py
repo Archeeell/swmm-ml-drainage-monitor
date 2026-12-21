@@ -8,9 +8,12 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
+from backend.api.errors import ApiError, api_error_response, fields_from_validation_error
 from backend.api.routes.health import HealthResponse, get_health
 from backend.api.routes.health import router as health_router
 from backend.api.routes.meta import router as meta_router
@@ -50,6 +53,22 @@ def create_app() -> FastAPI:
         allow_methods=["GET", "POST", "OPTIONS"],
         allow_headers=["Content-Type", "X-Admin-Passcode"],
     )
+
+    @app.exception_handler(ApiError)
+    async def _handle_api_error(_request: Request, exc: ApiError) -> JSONResponse:
+        return api_error_response(exc.status_code, exc.code, exc.message, exc.fields)
+
+    @app.exception_handler(RequestValidationError)
+    async def _handle_validation_error(
+        _request: Request,
+        exc: RequestValidationError,
+    ) -> JSONResponse:
+        return api_error_response(
+            422,
+            "validation_error",
+            "Request validation failed",
+            fields_from_validation_error(exc),
+        )
 
     app.include_router(health_router, prefix="/api/v1")
     app.include_router(meta_router, prefix="/api/v1")

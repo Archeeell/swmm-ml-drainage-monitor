@@ -5,7 +5,7 @@ Handoff file between agent sessions. **Overwrite the "Current state" sections at
 Last updated: 2026-12-21 by: Antigravity Agent
 
 ## Current milestone
-M3 - What-if (`POST /predict`, F4 slider, cold-start UX). **M3-01, M3-02, M3-03, and M3-04 are merged to `main`.** Ready for M4 (`POST /points`, F5 add-point).
+M4 - Add point (`POST /points`, F5 form & tests). **M4-01 is implemented on `feat/m4-01-post-points` (awaiting review/merge).** Next: M4-02.
 
 ## Done
 - Project docs created: AGENTS.md, CLAUDE.md, GEMINI.md, PRD.md, ARCHITECTURE.md, DESIGN.md, docs/ROADMAP.md, docs/STATUS.md, docs/API-CONTRACT.md, docs/DATA-MODEL.md (**M0-01**).
@@ -68,14 +68,16 @@ M3 - What-if (`POST /predict`, F4 slider, cold-start UX). **M3-01, M3-02, M3-03,
   - Added contract tests in `backend/tests/test_model_predictor.py` (skipped automatically if local `.joblib` is absent, executed locally with real bundle) and updated `backend/tests/test_predictor.py`.
   - Backend gates: `ruff check backend` clean, `pytest backend/tests -q` **92 passed** (including real v5.2 bundle tests). Web gates: `npm run lint` clean, `npm run typecheck` passed, `npm run test` **17 files / 97 passed**, `npm run build` succeeded (after fixing 2 ESLint errors in `schemas.ts` and `JunctionBreakdown.tsx`).
 
+- **M4-01** (`feat/m4-01-post-points`, awaiting merge): implemented `POST /api/v1/points` matching `docs/API-CONTRACT.md`. Added `backend/api/errors.py` (shared `{ "error": { code, message, fields? } }` envelope + exception handlers for `ApiError` and `RequestValidationError` in `backend/api/main.py`), `backend/api/security.py` (constant-time `hmac.compare_digest` passcode check failing closed when `ADMIN_PASSCODE` is unset, plus thread-safe in-memory sliding-window rate limiter using `RATE_LIMIT_POINTS_PER_HOUR`, default 10/hour/IP), `create_point` + `InitialReading` + `READING_SOURCE_ADD_POINT = "add_point"` on `PointsRepository` (`_MockPointsRepository` and atomic Firestore batch in `FirestorePointsRepository`), and `POST /points` in `backend/api/routes/points.py` (validates rate limit, passcode, non-blank name, Bali bounds, `shared/params.schema.json` static params, optional v5.2 `site_profile`, `MAX_POINTS` cap, then computes immediate first prediction via Open-Meteo + configured predictor without extrapolating; skips `latest`/reading on Open-Meteo failure or out-of-range input). Updated `docs/API-CONTRACT.md` and `docs/DATA-MODEL.md` (`source: "add_point"`). Added 14 tests in `backend/tests/test_post_points.py`. Backend gates: `ruff check backend` clean, `pytest backend/tests -q` **106 passed**.
+
 ## In progress
 - None
 
 ## Branches awaiting merge
-- None
+- `feat/m4-01-post-points` (M4-01)
 
 ## Next
-- Start M4-01 (`POST /points`) with passcode, rate limit, point cap, Bali bounds, and optional `site_profile` validation.
+- Review/merge `feat/m4-01-post-points`, then start M4-02 (F5 add-point UI: map click coordinates, schema-generated form with `react-hook-form` + `zod`, passcode field, EN/ID field-level errors, select new pin on success).
 - Confirm final Civil/Electrical ranges for `L1`-`L4` (raw Pemogan baseline profiles have `area_s1..s4` 0.10-0.66 ha and `L2 lebar` 2.85 m, which are outside v5.2 training ranges `local_area_ha` 2.0-20.0 ha and `channel_width_m` 0.4-1.8 m).
 - Verify `MODEL_KIND=model` loading in Linux Docker (`python:3.12-slim`) during M5-02 and configure `MODEL_URL` + `MODEL_SHA256` for deploy-time download.
 
