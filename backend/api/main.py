@@ -79,6 +79,15 @@ def create_app() -> FastAPI:
     def root_health() -> HealthResponse:
         return get_health()
 
+    @app.get("/", include_in_schema=False)
+    def root_info() -> dict[str, str]:
+        return {
+            "service": "Drainage Overflow Monitor API",
+            "status": "ok",
+            "health": "/api/v1/health",
+            "meta": "/api/v1/meta",
+        }
+
     return app
 
 
