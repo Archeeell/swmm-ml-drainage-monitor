@@ -302,6 +302,61 @@ describe("App dashboard M1-01..M1-04", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("opens Add Point dialog, creates a point, and selects the new pin", async () => {
+    renderApp("en");
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "Add monitoring point" }),
+      ).toBeInTheDocument();
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Add monitoring point" }),
+    );
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+    const picker = screen.getByRole("application", {
+      name: "Location picker map",
+    });
+    picker.focus();
+    fireEvent.keyDown(picker, { key: "Enter" });
+
+    fireEvent.change(screen.getByLabelText("Point name"), {
+      target: { value: "Jl. Nangka Selatan - Test" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Land slope/), {
+      target: { value: "1.2" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Catchment area/), {
+      target: { value: "2.5" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Channel width/), {
+      target: { value: "0.8" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Channel roughness/), {
+      target: { value: "0.015" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Channel depth/), {
+      target: { value: "0.9" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Impervious area/), {
+      target: { value: "70" },
+    });
+    fireEvent.change(screen.getByLabelText("Admin passcode"), {
+      target: { value: "admin-ok" },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Save point" }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    expect(
+      screen.getByRole("heading", { name: "Jl. Nangka Selatan - Test" }),
+    ).toBeInTheDocument();
+  });
+
   it("merges Tailwind utility classes cleanly", () => {
     expect(cn("px-2 py-1", "px-4")).toBe("py-1 px-4");
   });

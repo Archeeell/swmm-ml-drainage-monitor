@@ -152,6 +152,12 @@
   border: 0;
 }
 
+.location-picker-pin,
+.location-picker-context-pin {
+  background: transparent;
+  border: 0;
+}
+
 .drainage-marker-icon:focus-visible {
   outline: 2px solid var(--color-text);
   outline-offset: 2px;
