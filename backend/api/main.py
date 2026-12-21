@@ -70,10 +70,10 @@ def create_app() -> FastAPI:
             fields_from_validation_error(exc),
         )
 
-    app.include_router(health_router, prefix="/v1")
-    app.include_router(meta_router, prefix="/v1")
-    app.include_router(points_router, prefix="/v1")
-    app.include_router(predict_router, prefix="/v1")
+    app.include_router(health_router, prefix="/api/v1")
+    app.include_router(meta_router, prefix="/api/v1")
+    app.include_router(points_router, prefix="/api/v1")
+    app.include_router(predict_router, prefix="/api/v1")
 
     @app.get("/health", response_model=HealthResponse, include_in_schema=False)
     def root_health() -> HealthResponse:
