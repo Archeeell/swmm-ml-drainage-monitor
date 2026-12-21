@@ -41,10 +41,11 @@ export function Dialog({
   useEffect(() => {
     if (!open) return;
 
-    previousFocusRef.current =
+    const previousFocus =
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
+    previousFocusRef.current = previousFocus;
 
     const panel = panelRef.current;
     if (panel) {
@@ -91,7 +92,14 @@ export function Dialog({
     document.addEventListener("keydown", handleKeyDown);
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
-      previousFocusRef.current?.focus();
+      const target = previousFocusRef.current;
+      previousFocusRef.current = null;
+      // Defer until parent removes `inert` on the background container.
+      window.setTimeout(() => {
+        if (target && target.isConnected && target.closest("[inert]") === null) {
+          target.focus();
+        }
+      }, 0);
     };
   }, [open]);
 

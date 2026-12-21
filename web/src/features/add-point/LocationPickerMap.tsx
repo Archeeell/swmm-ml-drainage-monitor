@@ -134,6 +134,7 @@ export function LocationPickerMap({
       tabIndex={0}
       role="application"
       aria-label={t("addPoint.mapLabel")}
+      aria-invalid={invalid || undefined}
       aria-describedby={describedBy}
       onKeyDown={handleKeyDown}
       className={cn(

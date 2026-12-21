@@ -12,7 +12,10 @@ import {
   AddPointFab,
 } from "@/features/add-point/AddPointTrigger";
 import { DrainageMap } from "@/features/map/DrainageMap";
-import { MapLegend, MapLegendChip } from "@/features/map/MapLegend";
+import {
+  MapLegend,
+  MapLegendChip,
+} from "@/features/map/MapLegend";
 import { useMonitoringMapData } from "@/features/map/useMonitoringMapData";
 import {
   getSheetHeight,
@@ -95,12 +98,25 @@ export function App({ dataSource }: AppProps = {}) {
     }
   }, [isDesktop]);
 
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+
   const handleOpenAddPoint = useCallback(() => {
+    returnFocusRef.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
     setAddPointOpen(true);
   }, []);
 
   const handleCloseAddPoint = useCallback(() => {
     setAddPointOpen(false);
+    const target = returnFocusRef.current;
+    returnFocusRef.current = null;
+    window.setTimeout(() => {
+      if (target && target.isConnected) {
+        target.focus();
+      }
+    }, 0);
   }, []);
 
   const handleAddPointSuccess = useCallback(
@@ -196,8 +212,10 @@ export function App({ dataSource }: AppProps = {}) {
 
           {showMobileFab && !isDesktop && (
             <div
-              className="absolute right-4 z-20"
-              style={{ bottom: sheetHeight + 28 }}
+              className="absolute right-4 z-20 motion-safe:transition-[bottom] motion-safe:duration-200 motion-safe:ease-[cubic-bezier(0.2,0,0,1)]"
+              style={{
+                bottom: sheetHeight + 28,
+              }}
             >
               <AddPointFab onClick={handleOpenAddPoint} />
             </div>

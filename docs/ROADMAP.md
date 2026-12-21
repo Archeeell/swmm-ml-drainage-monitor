@@ -68,7 +68,7 @@ Today is the start: **2026-12-07**. Deadline: **2026-12-21**. Feature freeze: **
 - [ ] M5-04 Responsive pass (375, 768, 1280) and accessibility pass (keyboard, contrast, labels).
 - [ ] M5-05 Full ID/EN pass on every screen.
 - [ ] M5-06 **Freeze Dec 18**: tag `v1.0-freeze`. After this: bug fixes and the model swap only.
-
+    
 ## Report window (Dec 19-20), spare day (Dec 21)
 
 - [ ] R-01 Dec 19: drop in the final model (replace artifact, bump model version, rerun seed/worker). No code change expected.
