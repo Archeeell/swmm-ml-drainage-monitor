@@ -60,7 +60,7 @@ def test_predict_within_range() -> None:
     app.dependency_overrides[get_points_repository] = lambda: mock_repo
     try:
         response = client.post(
-            "/v1/predict",
+            "/api/v1/predict",
             json={"rainfall_intensity": 50.0},
         )
         assert response.status_code == 200
@@ -116,7 +116,7 @@ def test_predict_out_of_range() -> None:
     try:
         # Rainfall above training max (150 mm/h)
         response = client.post(
-            "/v1/predict",
+            "/api/v1/predict",
             json={"rainfall_intensity": 200.0},
         )
         assert response.status_code == 200
@@ -138,7 +138,7 @@ def test_predict_out_of_range() -> None:
 def test_predict_negative_rainfall() -> None:
     """Test POST /predict rejects negative rainfall intensity."""
     response = client.post(
-        "/v1/predict",
+        "/api/v1/predict",
         json={"rainfall_intensity": -10.0},
     )
     # Should return 422 validation error
@@ -192,7 +192,7 @@ def test_predict_with_point_ids_filter() -> None:
     try:
         # Request prediction for point-a only
         response = client.post(
-            "/v1/predict",
+            "/api/v1/predict",
             json={"rainfall_intensity": 30.0, "point_ids": ["point-a"]},
         )
         assert response.status_code == 200
@@ -234,7 +234,7 @@ def test_predict_zero_rainfall() -> None:
     app.dependency_overrides[get_points_repository] = lambda: mock_repo
     try:
         response = client.post(
-            "/v1/predict",
+            "/api/v1/predict",
             json={"rainfall_intensity": 0.0},
         )
         assert response.status_code == 200
@@ -258,7 +258,7 @@ def test_predict_empty_points() -> None:
     app.dependency_overrides[get_points_repository] = lambda: mock_repo
     try:
         response = client.post(
-            "/v1/predict",
+            "/api/v1/predict",
             json={"rainfall_intensity": 50.0},
         )
         assert response.status_code == 200

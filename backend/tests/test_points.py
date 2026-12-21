@@ -42,7 +42,7 @@ def test_points_with_mock_repo() -> None:
 
     app.dependency_overrides[get_points_repository] = lambda: mock_repo
     try:
-        response = client.get("/v1/points")
+        response = client.get("/api/v1/points")
         assert response.status_code == 200
         data = response.json()
         assert "points" in data
@@ -72,7 +72,7 @@ def test_points_empty() -> None:
     mock_repo = _MockPointsRepository(points=())
     app.dependency_overrides[get_points_repository] = lambda: mock_repo
     try:
-        response = client.get("/v1/points")
+        response = client.get("/api/v1/points")
         assert response.status_code == 200
         data = response.json()
         assert data["points"] == []
@@ -99,7 +99,7 @@ def test_points_latest_is_none() -> None:
     )
     app.dependency_overrides[get_points_repository] = lambda: mock_repo
     try:
-        response = client.get("/v1/points")
+        response = client.get("/api/v1/points")
         assert response.status_code == 200
         data = response.json()
         assert len(data["points"]) == 1

@@ -110,7 +110,7 @@ def test_create_point_success_writes_latest_and_first_reading(
     client, _ = _setup_overrides(repo, rainfall=_FakeRainfallSource(rainfall_mm_h=30.0))
 
     response = client.post(
-        "/v1/points",
+        "/api/v1/points",
         json=VALID_PAYLOAD,
         headers={"X-Admin-Passcode": ADMIN_PASSCODE},
     )
@@ -165,7 +165,7 @@ def test_create_point_rejects_unauthorized(
     client, _ = _setup_overrides(repo)
     headers = {"X-Admin-Passcode": header} if header is not None else {}
 
-    response = client.post("/v1/points", json=VALID_PAYLOAD, headers=headers)
+    response = client.post("/api/v1/points", json=VALID_PAYLOAD, headers=headers)
 
     assert response.status_code == 401
     assert response.json()["error"]["code"] == "unauthorized"
@@ -182,16 +182,16 @@ def test_create_point_rate_limited_and_recovers_after_window(
     client, _ = _setup_overrides(repo, limiter=limiter)
     headers = {"X-Admin-Passcode": ADMIN_PASSCODE}
 
-    assert client.post("/v1/points", json=VALID_PAYLOAD, headers=headers).status_code == 201
-    assert client.post("/v1/points", json=VALID_PAYLOAD, headers=headers).status_code == 201
+    assert client.post("/api/v1/points", json=VALID_PAYLOAD, headers=headers).status_code == 201
+    assert client.post("/api/v1/points", json=VALID_PAYLOAD, headers=headers).status_code == 201
 
-    limited = client.post("/v1/points", json=VALID_PAYLOAD, headers=headers)
+    limited = client.post("/api/v1/points", json=VALID_PAYLOAD, headers=headers)
     assert limited.status_code == 429
     assert limited.json()["error"]["code"] == "rate_limited"
 
     # Advance past the 1-hour sliding window
     now[0] += 3601.0
-    assert client.post("/v1/points", json=VALID_PAYLOAD, headers=headers).status_code == 201
+    assert client.post("/api/v1/points", json=VALID_PAYLOAD, headers=headers).status_code == 201
 
 
 def test_create_point_enforces_max_points_cap(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -212,7 +212,7 @@ def test_create_point_enforces_max_points_cap(monkeypatch: pytest.MonkeyPatch) -
     client, _ = _setup_overrides(repo)
 
     response = client.post(
-        "/v1/points",
+        "/api/v1/points",
         json=VALID_PAYLOAD,
         headers={"X-Admin-Passcode": ADMIN_PASSCODE},
     )
@@ -227,7 +227,7 @@ def test_create_point_rejects_out_of_bounds_coordinates(monkeypatch: pytest.Monk
     client, _ = _setup_overrides(repo)
 
     response = client.post(
-        "/v1/points",
+        "/api/v1/points",
         json={**VALID_PAYLOAD, "lat": -6.2, "lng": 106.8},  # Jakarta, outside Bali
         headers={"X-Admin-Passcode": ADMIN_PASSCODE},
     )
@@ -244,7 +244,7 @@ def test_create_point_rejects_blank_name(monkeypatch: pytest.MonkeyPatch) -> Non
     client, _ = _setup_overrides(repo)
 
     response = client.post(
-        "/v1/points",
+        "/api/v1/points",
         json={**VALID_PAYLOAD, "name": "   "},
         headers={"X-Admin-Passcode": ADMIN_PASSCODE},
     )
@@ -266,7 +266,7 @@ def test_create_point_validates_params_against_shared_schema(
     # Out of range
     bad_range = {**VALID_PARAMS, "land_slope": 999.0}
     resp = client.post(
-        "/v1/points",
+        "/api/v1/points",
         json={**VALID_PAYLOAD, "params": bad_range},
         headers=headers,
     )
@@ -279,7 +279,7 @@ def test_create_point_validates_params_against_shared_schema(
     bad_keys = {k: v for k, v in VALID_PARAMS.items() if k != "imperviousness"}
     bad_keys["unexpected_param"] = 1.0
     resp_keys = client.post(
-        "/v1/points",
+        "/api/v1/points",
         json={**VALID_PAYLOAD, "params": bad_keys},
         headers=headers,
     )
@@ -296,7 +296,7 @@ def test_create_point_validates_optional_site_profile(monkeypatch: pytest.Monkey
     headers = {"X-Admin-Passcode": ADMIN_PASSCODE}
 
     ok_resp = client.post(
-        "/v1/points",
+        "/api/v1/points",
         json={**VALID_PAYLOAD, "site_profile": VALID_SITE_PROFILE},
         headers=headers,
     )
@@ -307,7 +307,7 @@ def test_create_point_validates_optional_site_profile(monkeypatch: pytest.Monkey
 
     bad_profile = {**VALID_SITE_PROFILE, "manning_by_conduit": {"C1": 0.025}}
     bad_resp = client.post(
-        "/v1/points",
+        "/api/v1/points",
         json={**VALID_PAYLOAD, "site_profile": bad_profile},
         headers=headers,
     )
@@ -328,7 +328,7 @@ def test_create_point_open_meteo_error_still_creates_without_latest(
     )
 
     response = client.post(
-        "/v1/points",
+        "/api/v1/points",
         json=VALID_PAYLOAD,
         headers={"X-Admin-Passcode": ADMIN_PASSCODE},
     )
@@ -347,7 +347,7 @@ def test_create_point_out_of_range_initial_rainfall_does_not_extrapolate(
     client, _ = _setup_overrides(repo, rainfall=_FakeRainfallSource(rainfall_mm_h=250.0))
 
     response = client.post(
-        "/v1/points",
+        "/api/v1/points",
         json=VALID_PAYLOAD,
         headers={"X-Admin-Passcode": ADMIN_PASSCODE},
     )

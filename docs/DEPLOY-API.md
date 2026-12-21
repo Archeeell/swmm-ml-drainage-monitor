@@ -12,9 +12,9 @@ Checked 2026-12-21:
 
 ## Files
 
-- `pyproject.toml`: defines `tool.vercel.entrypoint = "backend.api.main:app"`, pins Python 3.12 (`>=3.12,<3.13`), and runs `python -m backend.scripts.download_model` during build via `[tool.vercel.scripts] build`.
-- `requirements.txt`: runtime-only dependencies for the Vercel Python Function (excludes `pytest`, `ruff`, and `uvicorn[standard]`). Dev dependencies remain in `backend/requirements.txt`.
-- `vercel.json`: enables Fluid Compute, pins region `sin1`, sets `maxDuration: 60` on `backend/api/main.py`, and excludes `web/`, `data/`, `docs/`, tests, and notebooks from the function bundle.
+- `vercel.json`: enables Fluid Compute, pins region `sin1`, sets `maxDuration: 60` on `api/index.py`, and rewrites `/api/v1/:path*` and `/health` to `/api/index`.
+- `api/index.py`: thin Vercel Python Function entrypoint shim importing `app` from `backend/api/main.py`.
+- `api/requirements.txt`: runtime-only dependencies for the Vercel Python Function (excludes `pytest`, `ruff`, and `uvicorn[standard]`). Dev dependencies remain in `backend/requirements.txt`.
 - `.vercelignore`: excludes non-API files when deploying via the Vercel CLI.
 - `backend/scripts/download_model.py`: downloads the `.joblib` model at build time when `MODEL_KIND=model` (skips download on Vercel when `MODEL_KIND=stub`), verifying `MODEL_SHA256` and supporting `MODEL_AUTH_TOKEN` for private GitHub Release assets.
 

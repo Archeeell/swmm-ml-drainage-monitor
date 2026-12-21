@@ -62,8 +62,8 @@ Today is the start: **2026-12-07**. Deadline: **2026-12-21**. Feature freeze: **
 
 ## M5 - Release and freeze (Dec 17-18)
 
-- [x] M5-01 Deploy the frontend to Firebase Hosting. (`https://gen-lang-client-0547563139.web.app`, built with `VITE_DATA_SOURCE=firebase`; redeploy with production `VITE_API_BASE_URL` after M5-02.)
-- [ ] M5-02 Deploy FastAPI to a free host (migrated from Render to **Vercel Hobby** Python runtime; config merged to `main` and GitHub Release `model-v5.2` uploaded — awaiting live Vercel deploy).
+- [x] M5-01 Deploy the frontend to Firebase Hosting. (`https://gen-lang-client-0547563139.web.app`, built with `VITE_DATA_SOURCE=firebase` and `VITE_API_BASE_URL=https://drainage-overflow-monitor-api.vercel.app/api/v1`.)
+- [x] M5-02 Deploy FastAPI to a free host (deployed on **Vercel Hobby** Python 3.12, `https://drainage-overflow-monitor-api.vercel.app`, `sin1`, v5.2 model loaded with `is_stub: false`).
 - [ ] M5-03 Hourly worker workflow in GitHub Actions with secrets; check run time stays short.
 - [ ] M5-04 Responsive pass (375, 768, 1280) and accessibility pass (keyboard, contrast, labels).
 - [ ] M5-05 Full ID/EN pass on every screen.

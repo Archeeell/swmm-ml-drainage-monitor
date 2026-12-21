@@ -8,7 +8,7 @@ client = TestClient(app)
 
 
 def test_api_v1_health() -> None:
-    response = client.get("/v1/health")
+    response = client.get("/api/v1/health")
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
 
