@@ -17,3 +17,5 @@ __pycache__/
 ml/*.joblib
 ml/__pycache__/
 ml/*.pyc
+.vercel
+.env*
