@@ -1,0 +1,15 @@
+# Runtime dependencies for the Vercel Python Function (FastAPI API).
+# Dev/test tools (pytest, ruff) live only in backend/requirements.txt to keep
+# the serverless bundle smaller.
+xgboost==3.4.1
+scikit-learn==1.6.1
+joblib==1.6.0
+numpy==2.4.6
+pandas==2.2.3
+
+fastapi>=0.115,<1.0
+pydantic>=2.10,<3.0
+pydantic-settings>=2.6,<3.0
+python-dotenv>=1.0,<2.0
+firebase-admin>=7.0,<8.0
+httpx>=0.28,<1.0

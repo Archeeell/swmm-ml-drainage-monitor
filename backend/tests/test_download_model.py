@@ -104,3 +104,16 @@ def test_download_model_errors_when_missing_url(tmp_path: Path) -> None:
     target = tmp_path / "missing.joblib"
     code = download_model(url="", target=target)
     assert code == 2
+
+
+def test_main_skips_download_on_vercel_when_stub(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    from backend.scripts.download_model import main
+
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setenv("MODEL_KIND", "stub")
+    monkeypatch.delenv("MODEL_URL", raising=False)
+    assert main() == 0
+    assert "skipping model download" in capsys.readouterr().out
