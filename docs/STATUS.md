@@ -2,10 +2,10 @@
 
 Handoff file between agent sessions. **Overwrite the "Current state" sections at the end of every session.** Keep it short.
 
-Last updated: 2026-12-22 by: OpenCode Agent
+Last updated: 2026-12-22 by: Antigravity Agent
 
 ## Current milestone
-M5 - Release and freeze (`M5-01`–`M5-06`). **M5-01**, **M5-02**, and **M5-03** are live/merged: frontend at `https://gen-lang-client-0547563139.web.app` wired to FastAPI on Vercel Hobby (`https://drainage-overflow-monitor-api.vercel.app/api/v1`); hourly worker workflow merged at `89deb5f`. Next up: **M5-04** / **M5-05** passes.
+M5 - Release and freeze (`M5-01`–`M5-06`). **M5-01**, **M5-02**, **M5-03**, and **M5-04** are live/merged: frontend at `https://gen-lang-client-0547563139.web.app` wired to FastAPI on Vercel Hobby (`https://drainage-overflow-monitor-api.vercel.app/api/v1`); hourly worker workflow merged at `89deb5f`. Next up: **M5-05** full ID/EN pass (and redeploying Firebase Hosting after M5-04/M5-05).
 
 ## Done
 - Project docs created: AGENTS.md, CLAUDE.md, GEMINI.md, PRD.md, ARCHITECTURE.md, DESIGN.md, docs/ROADMAP.md, docs/STATUS.md, docs/API-CONTRACT.md, docs/DATA-MODEL.md (**M0-01**).
@@ -82,16 +82,25 @@ M5 - Release and freeze (`M5-01`–`M5-06`). **M5-01**, **M5-02**, and **M5-03**
 - **M5-02 Git auto-deploy fix** (`fix/m5-02-git-deploy-model-and-root`, merged to `main`, closes #2): pushing `main` triggered Vercel Git auto-deploy (`dpl_2Lj6Cw1oSMsLLg55WuSnR9PETVpz`), which returned 404 on `/` and 500 `FileNotFoundError` on API routes because `ml/*.joblib` is git-ignored and `api/index.py` mode skips `[tool.vercel.scripts] build`. Added `_ensure_model_present()` in `api/index.py` to download the artifact from `MODEL_URL` (with `MODEL_AUTH_TOKEN` and `MODEL_SHA256` verification) to `/tmp` when missing, added `GET /` status route in `backend/api/main.py` (+ `test_root_info`), and added the `/` rewrite in `vercel.json`. Verified `ruff check backend api/index.py` clean, `pytest backend/tests -q` **125 passed**, and production `dpl_9vCMzXXrY9JYxcyoLUYkqFZSSjhE` returns 200 on `/`, `/api/v1/health`, and `/api/v1/meta`.
 
 - **M5-03** (`feat/m5-03-worker-workflow`, merged to `main` at `89deb5f`): added `.github/workflows/worker.yml` (hourly cron `5 * * * *` UTC + `workflow_dispatch` with optional `dry_run`, Python 3.12, pip cache, `backend/requirements.txt`, 10-minute timeout, serialized concurrency). The job validates required secrets, downloads + SHA-256-verifies the model via `backend/scripts/download_model.py` (`MODEL_URL`, `MODEL_SHA256`, `MODEL_AUTH_TOKEN` falling back to `github.token`), then runs `python -m backend.worker.run` with `MODEL_KIND=model`, `MODEL_ARCHITECTURE=B_shared`. Added `docs/DEPLOY-WORKER.md` with secret setup (PowerShell + bash), manual run/verification, and model-swap steps. Set repository secrets `FIREBASE_SERVICE_ACCOUNT_JSON`, `MODEL_URL` (release asset `914557315`), and `MODEL_SHA256` (`cfdb51b...`); `MODEL_AUTH_TOKEN` intentionally unset (built-in token fallback). Verified workflow YAML parses; model download + SHA check 3.86s; local model dry-run 30.6s on Windows (6 demo points all fail OOD on `manning_n`, so `worker_status=error` and exit 1 is expected until points are in training domain); backend gates `ruff check .` clean, `pytest` 125 passed. Live Actions run can now be triggered with `gh workflow run worker.yml`.
+- **M5-04** (`fix/m5-04-responsive-a11y`, merged to `main`): completed responsive pass (375×812, 768×1024, 1280×800) and accessibility pass (keyboard, contrast, labels). Fixed:
+  - `status-warning` contrast (`web/src/styles/tokens.css`, `DESIGN.md`): `#b45309` was `4.46:1` on `--status-warning-soft`; changed to `#9a3f06` (`5.93:1` on soft tint, `6.80:1` on white).
+  - `Dialog` focus restoration (`web/src/components/ui/dialog.tsx`, `web/src/app/App.tsx`): closing `AddPointDialog` via `Escape` now restores focus to the trigger button after `inert` is removed (deferred via `setTimeout(..., 0)` and skipping targets still inside `[inert]`).
+  - `AddPointDialog` invalid-submit focus & map invalid state (`web/src/features/add-point/AddPointDialog.tsx`, `web/src/features/add-point/LocationPickerMap.tsx`): set `shouldFocusError: false`, read `formErrors` from the `onInvalidSubmit` argument so the location map receives focus first when empty, and added `aria-invalid` on `LocationPickerMap`.
+  - `Slider` target size & focus ring (`web/src/components/ui/slider.tsx`): increased hit area from `8px` to `24px` (`h-6 py-2`) with centered `h-2` track and visible `focus-visible:ring-2` on `<input type="range">`.
+  - Duplicate `<header>` landmark (`web/src/features/point-detail/PointDetail.tsx`): replaced inner `<header>` with `<div>` so the page has a single banner landmark.
+  - `SimulationBanner` accent (`web/src/features/what-if/SimulationBanner.tsx`): changed heading from `text-primary` to `text-sim` (`6.24:1` on `bg-sim-soft`).
+  - Mobile FAB motion (`web/src/app/App.tsx`): added `motion-safe:transition-[bottom] motion-safe:duration-200 motion-safe:ease-[cubic-bezier(0.2,0,0,1)]` aligned with the bottom sheet and respecting `prefers-reduced-motion`.
+  - Verified: `web/` gates `lint`, `typecheck`, `test` (19 files / 121 passed), `build` (existing ~1.62 MB chunk warning); Playwright audit at 375/768/1280 in EN/ID with 0 horizontal overflow, 0 floating-control overlaps, keyboard checks (markers, `BottomSheet` ArrowUp/Down, `LocationPickerMap` Enter, `Slider` ArrowRight, `Dialog` Escape focus return). Noted non-blocking items: neutral/input border tokens (`#e2e8f0` / `#b4bcc8` vs `#ffffff` are `1.23:1` / `1.91:1`, preserved to stay synced with Figma Make) and missing `/favicon.ico` (404 in dev).
 
 ## In progress
-- None. **M5-03** is merged to `main` at `89deb5f`.
+- None. **M5-04** is merged to `main`.
 
 ## Branches awaiting merge
 - None
 
 ## Next
+- Take **M5-05** (full ID/EN pass on every screen), then redeploy Firebase Hosting (`web/dist`) so production picks up M5-04/M5-05 fixes before **M5-06** (`v1.0-freeze`).
 - Trigger `gh workflow run worker.yml` (optionally `-f dry_run=true`) and confirm the run time stays short and Firestore `meta/system` updates. Note: current demo points are OOD (`manning_n` 0.013-0.020 vs `[0.025, 0.025]`), so live worker runs will exit 1 / `worker_status=error` until point parameters are in the model's training range.
-- Perform manual browser verification of Add Point dialog at 375px and 1280px in both ID and EN (and complete M5-04/M5-05 passes).
 - Confirm final Civil/Electrical ranges for `L1`-`L4` (raw Pemogan baseline profiles have `area_s1..s4` 0.10-0.66 ha and `L2 lebar` 2.85 m, which are outside v5.2 training ranges `local_area_ha` 2.0-20.0 ha and `channel_width_m` 0.4-1.8 m). Note that current demo points have `manning_n` 0.013-0.020, which the v5.2 model flags as `out_of_range` (`[0.025, 0.025]`).
 
 ## Blockers and waiting on
