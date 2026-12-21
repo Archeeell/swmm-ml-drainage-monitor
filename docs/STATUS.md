@@ -5,7 +5,7 @@ Handoff file between agent sessions. **Overwrite the "Current state" sections at
 Last updated: 2026-12-21 by: Antigravity Agent
 
 ## Current milestone
-M5 - Release and freeze (`M5-01`–`M5-06`). **All M4 tasks (`M4-01`, `M4-02`, `M4-03`) are merged to `main`.**
+M5 - Release and freeze (`M5-01`–`M5-06`). **M5-01** (`chore/m5-01-deploy-hosting`) and **M5-02** container/Render prep (`feat/m5-02-deploy-api`) are awaiting merge/live deploy.
 
 ## Done
 - Project docs created: AGENTS.md, CLAUDE.md, GEMINI.md, PRD.md, ARCHITECTURE.md, DESIGN.md, docs/ROADMAP.md, docs/STATUS.md, docs/API-CONTRACT.md, docs/DATA-MODEL.md (**M0-01**).
@@ -76,17 +76,20 @@ M5 - Release and freeze (`M5-01`–`M5-06`). **All M4 tasks (`M4-01`, `M4-02`, `
   - `web/src/data/schemas.test.ts`: `model_input_order` alignment + non-empty EN/ID labels + `step <= range` checks, plus exact boundary & non-finite rejection in `StaticParamsSchema`.
   - `web/src/features/add-point/AddPointDialog.test.tsx`: dynamic form generation from custom `specs` (localized ID labels, units, range hints, client-side rejection, comma decimal submit) and `aria-invalid` / `aria-describedby` wiring verification.
 
+- **M5-02 (prep complete, awaiting live deploy on Render)** (`feat/m5-02-deploy-api`, branched from `main`): chose **Render Free** (0.1 CPU / 512 MB RAM, Singapore region, 750 free hrs/mo, 15 min idle spin-down; verified 2026-12-21 that HF Spaces Docker now requires a paid PRO/Team plan). Added `Dockerfile` (`python:3.12-slim` + `libgomp1`, non-root `app` user, single uvicorn worker, healthcheck, minimal `ml/` metadata/feature module), `.dockerignore`, `backend/docker-entrypoint.sh` (runs `download_model` when `MODEL_KIND=model`, then execs uvicorn with `--proxy-headers`), `render.yaml` (`MODEL_KIND=model`, `MODEL_SHA256` pinned to `cfdb51be...e75b`, `ALLOWED_ORIGINS` includes Firebase Hosting origin, `sync: false` secrets), and `docs/DEPLOY-API.md` runbook. Updated `backend/scripts/download_model.py` (+ `backend/.env.example`) to support optional `MODEL_AUTH_TOKEN` for private GitHub Release asset downloads with safe URL logging, and added `backend/tests/test_download_model.py` (7 tests). Gates: `ruff check backend` clean, `pytest backend/tests -q` **123 passed**. Docker Desktop daemon was not running locally, so the container build & live Render deploy still need to be executed by the user.
+
 ## In progress
-- None
+- **M5-02**: upload `ml/model_shared_pemogan_production_v5_2.joblib` to a GitHub Release, create the Render Blueprint service from `render.yaml`, verify Linux load/RAM usage, then redeploy Hosting with `VITE_API_BASE_URL=https://<render-url>/api/v1`.
 
 ## Branches awaiting merge
-- None
+- `chore/m5-01-deploy-hosting` (M5-01 Hosting cache headers & deployed)
+- `feat/m5-02-deploy-api` (M5-02 Dockerfile, Render Blueprint, model download auth, runbook)
 
 ## Next
+- Merge `chore/m5-01-deploy-hosting` and `feat/m5-02-deploy-api` to `main` once approved.
+- Follow `docs/DEPLOY-API.md` to upload the model artifact, deploy on Render Free, verify `/api/v1/health` + `/api/v1/meta` (`kind: "model"`, `is_stub: false`) and 512 MB RAM headroom, then rebuild & redeploy Firebase Hosting with the production `VITE_API_BASE_URL`.
 - Perform manual browser verification of Add Point dialog at 375px and 1280px in both ID and EN (could not run Playwright automatically here).
-- Start M5-01 (deploy frontend to Firebase Hosting) and M5-02 (deploy FastAPI to a free Docker host).
 - Confirm final Civil/Electrical ranges for `L1`-`L4` (raw Pemogan baseline profiles have `area_s1..s4` 0.10-0.66 ha and `L2 lebar` 2.85 m, which are outside v5.2 training ranges `local_area_ha` 2.0-20.0 ha and `channel_width_m` 0.4-1.8 m).
-- Verify `MODEL_KIND=model` loading in Linux Docker (`python:3.12-slim`) during M5-02 and configure `MODEL_URL` + `MODEL_SHA256` for deploy-time download.
 
 ## Blockers and waiting on
 | Item | Owner | Due | State |

@@ -63,7 +63,7 @@ Today is the start: **2026-12-07**. Deadline: **2026-12-21**. Feature freeze: **
 ## M5 - Release and freeze (Dec 17-18)
 
 - [ ] M5-01 Deploy the frontend to Firebase Hosting.
-- [ ] M5-02 Deploy FastAPI to a free Docker host (decide Render vs Hugging Face Spaces by current free-tier policy).
+- [ ] M5-02 Deploy FastAPI to a free Docker host (decided **Render Free**; `Dockerfile`, `render.yaml`, `docker-entrypoint.sh`, `MODEL_AUTH_TOKEN`, and `docs/DEPLOY-API.md` ready on `feat/m5-02-deploy-api` — awaiting artifact upload & live Render deploy).
 - [ ] M5-03 Hourly worker workflow in GitHub Actions with secrets; check run time stays short.
 - [ ] M5-04 Responsive pass (375, 768, 1280) and accessibility pass (keyboard, contrast, labels).
 - [ ] M5-05 Full ID/EN pass on every screen.
