@@ -2,10 +2,31 @@
 
 Handoff file between agent sessions. **Overwrite the "Current state" sections at the end of every session.** Keep it short.
 
-Last updated: 2026-12-22 12:50 WITA by: OpenCode Agent
+Last updated: 2026-12-22 17:05 WITA by: OpenCode Agent
 
 ## Current milestone
-M5 - Release and freeze (`M5-01`–`M5-06`). **All M5 tasks complete**: frontend at `https://gen-lang-client-0547563139.web.app` wired to FastAPI on Vercel Hobby (`https://drainage-overflow-monitor-api.vercel.app/api/v1`); hourly worker workflow live; **feature freeze `v1.0-freeze` tagged at `b835e20`**. Next: Report window (R-01–R-04).
+Report window (`R-01`–`R-04`). Feature freeze `v1.0-freeze` tagged at `b835e20`. **R-01: Civil `full_ratio` threshold implemented and 6 demo points restored in Firestore (Opsi A dropped per user; real `L1`–`L4` need model retraining).**
+
+## R-01 Audit, Threshold Update, and Demo-Point Decision (2026-12-22)
+- **Raw Civil data audited** (`data/EXCEL NEW PEMOGAN.xlsx`, `data/data.txt`, `data/parameter_range.txt`):
+  - **4 sites found (`L1`–`L4`, Pemogan)** with full `J1`–`J4` + `OUTFALL` DMS coordinates (no street names, no 5th/6th points).
+  - **All 4 real Pemogan sites fall outside the v5.2 training domain** (`ml/model_shared_pemogan_production_v5_2.joblib`):
+    - `local_area_ha`: real `0.10–0.66 ha` vs trained `2.00–20.00 ha` (all 4 sites, all subcatchments).
+    - `network_total_area_ha`: real `1.01–2.42 ha` vs trained `11.45–76.75 ha`.
+    - `network_effective_area_ha`: real `0.73–1.69 ha` vs trained `6.02–58.76 ha`.
+    - `channel_width_m` (`L2`): real `2.85 m` vs trained `0.40–1.80 m`.
+    - `conduit_slope` (`s0`): some conduits below `0.0005` (`L1.C4=0.000352`, `L2.C2=0.000228`, `L3.C1=0.000385`, `L4.C2=0.000432`) and two slightly above `0.01` (`L3.C3=0.010236`, `L4.C4=0.010076`).
+  - **Processed real data kept at `data/points.json`** (4 Pemogan points, `is_demo: false` on seed) for future retraining; values were **not** rescaled or silently adjusted.
+  - **Decision (user, 2026-12-22): keep the 6 in-domain demo points for now (Opsi 2)**, because forcing real Pemogan through v5.2 only yields `out_of_range`. Firestore now holds the 6 demo points again (`is_demo: true`, `is_stub: true`).
+- **Civil `full_ratio` threshold implemented** (confirmed by user):
+  - Updated `backend/core/config/thresholds.json` (`metric: "full_ratio"`, `unit: "ratio"`, `warning_from: 0.7`, `flood_from: 1.0`, `provisional: false`).
+  - Added `status_from_full_ratio()` in `backend/core/status.py` (`< 70%` safe, `70–100%` warning, `> 100%` flood, `None` unknown) and updated `ModelPredictor`, `StubPredictor`, `backend/core/__init__.py`, and tests (`backend/tests/test_status.py`, `test_meta.py`, `test_worker.py`).
+  - Updated `web/` (`web/src/lib/status.ts`, `MapLegend.tsx`, `PointDetail.tsx`, `HistoryChart.tsx`, `mockDataSource.ts`, `locales/{en,id}.json`, and tests) to display percentage thresholds for `full_ratio`.
+  - Updated `docs/DATA-MODEL.md` and `docs/API-CONTRACT.md`.
+- **Demo point fix**: `backend/scripts/demo_points.json` "Jl. Hayam Wuruk - Renon" `catchment_area` changed `1.9 → 2.5 ha` because `network_total_area_ha=7.6` was below the v5.2 training range (`11.45–76.75 ha`).
+- **Firestore reseeded twice**: `L1`–`L4` real points, then reverted to the 6 demo points. Local worker run with `MODEL_KIND=model` gave **5/6 ok**; only "Jl. Gatot Subroto Tengah" failed at that hour because the live Open-Meteo series produced `posisi_puncak_hujan_norm=1.0` (outside `0.2–0.8`), not because of its parameters.
+- **Gates**: `ruff check backend api/index.py` clean; `pytest backend/tests -q` **136 passed**; `npm run lint` clean; `npm run typecheck` clean; `npm run test` **20 files / 126 passed**; `npm run build` succeeded (existing ~1.62 MB chunk warning).
+- **Schema ranges widened** in `shared/params.schema.json` for future retraining/form input: `catchment_area` `0.05–20` ha (step `0.01`), `channel_width` `0.3–4.0` m; `land_slope` kept at `0.1–5` (step `0.1`) so existing UI tests stay valid.
 
 ## Latest fix (2026-12-22)
 - **Fixed what-if slider OOD error** (PR #4, merged to `main` at `8864551`, closes issue #5): `seed_points.py` now loads `backend/.env` automatically (matching worker behavior), fixing credential resolution. Re-seeded Firestore with corrected demo points (`channel_roughness: 0.025` instead of 0.017), eliminating "Outside the model training domain" errors on all what-if predictions. Worker run confirmed 6/6 points ok. Backend gates: ruff clean, pytest 127/127 passed. What-if slider should now work in production.
