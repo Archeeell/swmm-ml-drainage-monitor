@@ -23,7 +23,7 @@ const SAMPLE_LATEST = {
 
 const SAMPLE_POINT: MonitoringPoint = {
   id: "demo-denpasar-01",
-  name: "[Demo] Jl. Imam Bonjol - Tukad Badung",
+  name: "[Demo] Jl. Raya Pemogan",
   lat: -8.6705,
   lng: 115.1972,
   params: {

@@ -111,13 +111,13 @@ describe("App dashboard M1-01..M1-04", () => {
     await waitFor(() => {
       expect(
         screen.getByRole("button", {
-          name: /Jl\. Hayam Wuruk - Renon, /i,
+          name: /Jl\. Raya Pemogan, /i,
         }),
       ).toBeInTheDocument();
     });
 
     const stalePin = screen.getByRole("button", {
-      name: /Jl\. Hayam Wuruk - Renon, /i,
+      name: /Jl\. Raya Pemogan, /i,
     });
     fireEvent.click(stalePin);
 
@@ -126,7 +126,7 @@ describe("App dashboard M1-01..M1-04", () => {
     });
     expect(sidePanel).toContainElement(
       screen.getByRole("heading", {
-        name: "[Demo] Jl. Hayam Wuruk - Renon",
+        name: "[Demo] Jl. Raya Pemogan",
       }),
     );
     expect(screen.getByText("Stale data")).toBeInTheDocument();
@@ -136,7 +136,7 @@ describe("App dashboard M1-01..M1-04", () => {
     ).toBeInTheDocument();
 
     const sanurPin = screen.getByRole("button", {
-      name: /Jl\. Bypass Ngurah Rai - Sanur, No data/i,
+      name: /Jl\. Kepaon Indah, No data/i,
     });
     expect(sanurPin).toHaveAttribute("aria-pressed", "false");
     fireEvent.click(sanurPin);
@@ -156,7 +156,7 @@ describe("App dashboard M1-01..M1-04", () => {
     await waitFor(() => {
       expect(
         screen.getByRole("button", {
-          name: /Jl\. Imam Bonjol - Tukad Badung, /i,
+          name: /Jl\. Raya Pemogan, /i,
         }),
       ).toBeInTheDocument();
     });
@@ -166,14 +166,14 @@ describe("App dashboard M1-01..M1-04", () => {
 
     fireEvent.click(
       screen.getByRole("button", {
-        name: /Jl\. Imam Bonjol - Tukad Badung, /i,
+        name: /Jl\. Raya Pemogan, /i,
       }),
     );
 
     expect(sheet).toHaveAttribute("data-snap", "half");
     expect(
       screen.getByRole("heading", {
-        name: "[Demo] Jl. Imam Bonjol - Tukad Badung",
+        name: "[Demo] Jl. Raya Pemogan",
       }),
     ).toBeInTheDocument();
     expect(screen.getByText("Kemiringan lahan")).toBeInTheDocument();
@@ -269,7 +269,7 @@ describe("App dashboard M1-01..M1-04", () => {
     // Live map points are visible immediately even while API is retrying
     expect(
       screen.getByRole("button", {
-        name: /Jl\. Imam Bonjol - Tukad Badung, /i,
+        name: /Jl\. Raya Pemogan, /i,
       }),
     ).toBeInTheDocument();
     expect(

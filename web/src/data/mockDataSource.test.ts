@@ -25,7 +25,7 @@ describe("mockDataSource", () => {
     });
 
     expect(ds.kind).toBe("mock");
-    expect(received.length).toBeGreaterThanOrEqual(5);
+    expect(received).toHaveLength(4);
 
     for (const point of received) {
       expect(point.is_demo).toBe(true);
@@ -69,7 +69,7 @@ describe("mockDataSource", () => {
 
     const readings24h = await ds.getReadings("demo-denpasar-01", "24h");
     const readings7d = await ds.getReadings("demo-denpasar-01", "7d");
-    const unknownReadings = await ds.getReadings("demo-denpasar-06", "24h");
+    const unknownReadings = await ds.getReadings("demo-denpasar-99", "24h");
 
     expect(readings24h.length).toBeGreaterThan(20);
     expect(readings7d.length).toBeGreaterThan(readings24h.length);
@@ -167,7 +167,7 @@ describe("mockDataSource", () => {
     expect(readings).toHaveLength(1);
 
     const meta = await ds.getApiMeta();
-    const remainingSlots = meta.max_points - 7;
+    const remainingSlots = meta.max_points - 5;
     for (let i = 0; i < remainingSlots; i += 1) {
       await ds.createPoint(
         { ...validInput, name: `[Demo] Extra ${String(i)}` },
