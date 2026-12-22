@@ -83,11 +83,41 @@ def clear_thresholds_cache() -> None:
     _load_thresholds.cache_clear()
 
 
+def status_from_full_ratio(
+    full_ratio: float | None,
+    thresholds: Thresholds | None = None,
+) -> StatusCode:
+    """Map a channel full ratio (0.0..+inf, where 1.0 == 100%) to a status code.
+
+    Civil rule:
+        ratio < warning_from (0.70 / 70%)            -> safe
+        warning_from <= ratio <= flood_from (70-100%) -> warning
+        ratio > flood_from (1.00 / 100%)             -> flood
+        None (no reading yet)                        -> unknown
+    """
+    if full_ratio is None:
+        return "unknown"
+    if isinstance(full_ratio, bool) or not isinstance(full_ratio, int | float):
+        raise TypeError("full ratio must be a number or None")
+    ratio = float(full_ratio)
+    if not math.isfinite(ratio):
+        raise ValueError("full ratio must be finite")
+    if ratio < 0:
+        raise ValueError("full ratio must be non-negative")
+
+    limits = thresholds if thresholds is not None else get_thresholds()
+    if ratio < limits.warning_from:
+        return "safe"
+    if ratio <= limits.flood_from:
+        return "warning"
+    return "flood"
+
+
 def status_from_rate(
     rate_m3s: float | None,
     thresholds: Thresholds | None = None,
 ) -> StatusCode:
-    """Map an overflow rate (m3/s) to a status code.
+    """Map an overflow rate (m3/s) to a status code (legacy / stub fallback).
 
     `None` means there is no reading yet and maps to `unknown`. Values must be
     finite and non-negative: a negative overflow rate is a model bug, not a
@@ -118,5 +148,6 @@ __all__ = [
     "clear_thresholds_cache",
     "get_thresholds",
     "load_thresholds",
+    "status_from_full_ratio",
     "status_from_rate",
 ]

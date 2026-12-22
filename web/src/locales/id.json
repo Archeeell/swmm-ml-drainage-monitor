@@ -70,6 +70,9 @@
       "safe": "Di bawah batas waspada {{limit}} m3/s",
       "warning": "Di atas batas waspada {{limit}} m3/s",
       "flood": "Di atas batas banjir {{limit}} m3/s",
+      "safeRatio": "Rasio penuh di bawah {{limit}}",
+      "warningRatio": "Rasio penuh antara {{min}} dan {{max}}",
+      "floodRatio": "Rasio penuh di atas {{limit}}",
       "unknown": "Belum ada prediksi untuk titik ini"
     }
   },
@@ -97,11 +100,13 @@
   "legend": {
     "title": "Legenda",
     "unit": "Laju luapan, m3/s",
+    "unitRatio": "Rasio penuh saluran, %",
     "show": "Tampilkan legenda",
     "hide": "Sembunyikan legenda",
     "rangeSafe": "< {{value}}",
     "rangeWarning": "{{min}}–{{max}}",
-    "rangeFlood": "≥ {{value}}"
+    "rangeFlood": "≥ {{value}}",
+    "rangeFloodRatio": "> {{value}}"
   },
   "history": {
     "title": "Riwayat luapan",

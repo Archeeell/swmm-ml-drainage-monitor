@@ -100,6 +100,13 @@ export type StatusThresholdDisplay =
   | { readonly kind: "flood"; readonly value: string }
   | { readonly kind: "none" };
 
+function formatThresholdPercent(value: number, language?: string | null): string {
+  return `${formatNumber(value * 100, language, {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  })}%`;
+}
+
 function formatThresholdNumber(value: number, language?: string | null): string {
   return formatNumber(value, language, {
     minimumFractionDigits: 2,
@@ -107,9 +114,19 @@ function formatThresholdNumber(value: number, language?: string | null): string 
   });
 }
 
+export function isFullRatioMetric(
+  thresholds?: { readonly metric?: string } | null,
+): boolean {
+  return thresholds?.metric === "full_ratio";
+}
+
 export function getStatusThresholdDisplay(
   status: StatusCode,
-  thresholds?: Pick<ThresholdsConfig, "warning_from" | "flood_from"> | null,
+  thresholds?:
+    | (Pick<ThresholdsConfig, "warning_from" | "flood_from"> & {
+        readonly metric?: string;
+      })
+    | null,
   language?: string | null,
 ): StatusThresholdDisplay {
   if (
@@ -122,22 +139,26 @@ export function getStatusThresholdDisplay(
     return { kind: "none" };
   }
 
+  const fmt = isFullRatioMetric(thresholds)
+    ? formatThresholdPercent
+    : formatThresholdNumber;
+
   switch (status) {
     case "safe":
       return {
         kind: "safe",
-        value: formatThresholdNumber(thresholds.warning_from, language),
+        value: fmt(thresholds.warning_from, language),
       };
     case "warning":
       return {
         kind: "warning",
-        min: formatThresholdNumber(thresholds.warning_from, language),
-        max: formatThresholdNumber(thresholds.flood_from, language),
+        min: fmt(thresholds.warning_from, language),
+        max: fmt(thresholds.flood_from, language),
       };
     case "flood":
       return {
         kind: "flood",
-        value: formatThresholdNumber(thresholds.flood_from, language),
+        value: fmt(thresholds.flood_from, language),
       };
     case "unknown":
       return { kind: "none" };

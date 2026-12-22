@@ -33,6 +33,7 @@ from backend.core.status import (
     Thresholds,
     get_thresholds,
     load_thresholds,
+    status_from_full_ratio,
     status_from_rate,
 )
 
@@ -59,6 +60,7 @@ __all__ = [
     "load_params_schema",
     "load_thresholds",
     "scalar_rainfall_to_hourly",
+    "status_from_full_ratio",
     "status_from_rate",
     "validate_rainfall_intensity",
     "validate_site_profile",

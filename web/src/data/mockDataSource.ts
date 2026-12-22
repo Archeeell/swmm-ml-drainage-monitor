@@ -45,11 +45,11 @@ const MOCK_MODEL_INFO: ModelInfo = {
 };
 
 const MOCK_THRESHOLDS = {
-  metric: "overflow_rate_m3s",
-  unit: "m3/s",
-  warning_from: 0.001,
-  flood_from: 0.05,
-  provisional: true,
+  metric: "full_ratio",
+  unit: "ratio",
+  warning_from: 0.7,
+  flood_from: 1.0,
+  provisional: false,
 } as const;
 
 const MOCK_MAX_POINTS = 20;
@@ -86,10 +86,11 @@ function stubPredictOverflowRate(
 }
 
 function stubOverflowToStatus(rate: number): StatusCode {
-  if (rate < MOCK_THRESHOLDS.warning_from) {
+  // Mock proxy only; backend uses Civil full_ratio rule (<0.7 / 0.7-1.0 / >1.0).
+  if (rate < 0.001) {
     return "safe";
   }
-  if (rate < MOCK_THRESHOLDS.flood_from) {
+  if (rate < 0.05) {
     return "warning";
   }
   return "flood";

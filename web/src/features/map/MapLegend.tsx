@@ -8,6 +8,7 @@ import {
   STATUS_ORDER,
   getStatusMeta,
   getStatusThresholdDisplay,
+  isFullRatioMetric,
 } from "@/lib/status";
 import { cn } from "@/lib/utils";
 
@@ -30,7 +31,16 @@ function ThresholdRangeText({
         <>{t("legend.rangeWarning", { min: display.min, max: display.max })}</>
       );
     case "flood":
-      return <>{t("legend.rangeFlood", { value: display.value })}</>;
+      return (
+        <>
+          {t(
+            isFullRatioMetric(thresholds)
+              ? "legend.rangeFloodRatio"
+              : "legend.rangeFlood",
+            { value: display.value },
+          )}
+        </>
+      );
     case "none":
       return null;
   }
@@ -95,7 +105,11 @@ export function MapLegend({
         </h2>
         {simulated && <SimulationBadge size="sm" />}
       </div>
-      <p className="text-xs text-muted-foreground">{t("legend.unit")}</p>
+      <p className="text-xs text-muted-foreground">
+        {isFullRatioMetric(thresholds)
+          ? t("legend.unitRatio")
+          : t("legend.unit")}
+      </p>
       <LegendList thresholds={thresholds} className="mt-3" />
     </section>
   );
@@ -152,7 +166,11 @@ export function MapLegendChip({
           className="w-max min-w-52 rounded-xl border border-border bg-card p-4 shadow-float"
         >
           <div className="flex items-center justify-between gap-3">
-            <p className="text-xs text-muted-foreground">{t("legend.unit")}</p>
+            <p className="text-xs text-muted-foreground">
+              {isFullRatioMetric(thresholds)
+                ? t("legend.unitRatio")
+                : t("legend.unit")}
+            </p>
             {simulated && <SimulationBadge size="sm" />}
           </div>
           <LegendList thresholds={thresholds} className="mt-3" />

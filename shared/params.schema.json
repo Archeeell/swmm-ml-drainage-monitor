@@ -10,17 +10,17 @@
       "min": 0.1,
       "max": 5,
       "step": 0.1,
-      "origin": "draft",
+      "origin": "draft (real Pemogan subcatchments are 0.31-0.54%)",
       "provisional": true
     },
     {
       "key": "catchment_area",
       "label": { "en": "Catchment area", "id": "Luas tangkapan" },
       "unit": "ha",
-      "min": 0.1,
+      "min": 0.05,
       "max": 20,
-      "step": 0.1,
-      "origin": "draft",
+      "step": 0.01,
+      "origin": "draft (widened to cover the real Pemogan subcatchments 0.10-0.66 ha)",
       "provisional": true
     },
     {
@@ -28,9 +28,9 @@
       "label": { "en": "Channel width", "id": "Lebar saluran" },
       "unit": "m",
       "min": 0.3,
-      "max": 3,
+      "max": 4,
       "step": 0.05,
-      "origin": "draft (draft says 'channel dimension'; Civil to confirm width/depth/diameter)",
+      "origin": "draft (widened to cover the real Pemogan channel, max 2.85 m)",
       "provisional": true
     },
     {

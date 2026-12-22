@@ -48,6 +48,26 @@ describe("MapLegend", () => {
     expect(screen.getByText("≥ 0.05")).toBeInTheDocument();
   });
 
+  it("renders full_ratio percentage ranges when metric is full_ratio", () => {
+    renderWithLang(
+      <MapLegend
+        thresholds={{
+          metric: "full_ratio",
+          unit: "ratio",
+          warning_from: 0.7,
+          flood_from: 1.0,
+          provisional: false,
+        }}
+      />,
+      "id",
+    );
+
+    expect(screen.getByText("Rasio penuh saluran, %")).toBeInTheDocument();
+    expect(screen.getByText("< 70%")).toBeInTheDocument();
+    expect(screen.getByText("70%–100%")).toBeInTheDocument();
+    expect(screen.getByText("> 100%")).toBeInTheDocument();
+  });
+
   it("toggles mobile legend chip open and closed", () => {
     let expanded = false;
     renderWithLang(

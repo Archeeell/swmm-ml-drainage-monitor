@@ -46,7 +46,7 @@ Model info and rules the UI needs.
   },
   "params_schema_version": "0.1.0-provisional",
   "rainfall_range": { "min": 0, "max": 150, "unit": "mm/h" },
-  "thresholds": { "metric": "overflow_rate_m3s", "unit": "m3/s", "warning_from": 0.001, "flood_from": 0.05, "provisional": true },
+  "thresholds": { "metric": "full_ratio", "unit": "ratio", "warning_from": 0.7, "flood_from": 1.0, "provisional": false },
   "bounds": { "south": -8.95, "north": -8.0, "west": 114.4, "east": 115.75 },
   "max_points": 20
 }

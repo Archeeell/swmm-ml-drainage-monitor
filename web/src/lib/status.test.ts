@@ -96,6 +96,30 @@ describe("lib/status", () => {
     });
   });
 
+  it("formats full_ratio thresholds as percentages", () => {
+    const ratioThresholds = {
+      metric: "full_ratio",
+      warning_from: 0.7,
+      flood_from: 1.0,
+    };
+
+    expect(getStatusThresholdDisplay("safe", ratioThresholds, "id")).toEqual({
+      kind: "safe",
+      value: "70%",
+    });
+    expect(getStatusThresholdDisplay("warning", ratioThresholds, "en")).toEqual(
+      {
+        kind: "warning",
+        min: "70%",
+        max: "100%",
+      },
+    );
+    expect(getStatusThresholdDisplay("flood", ratioThresholds, "id")).toEqual({
+      kind: "flood",
+      value: "100%",
+    });
+  });
+
   it("returns none when thresholds are missing or invalid", () => {
     expect(getStatusThresholdDisplay("safe", null, "en")).toEqual({
       kind: "none",

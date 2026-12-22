@@ -14,6 +14,7 @@ from backend.core.status import (
     clear_thresholds_cache,
     get_thresholds,
     load_thresholds,
+    status_from_full_ratio,
     status_from_rate,
 )
 
@@ -32,13 +33,56 @@ def _thresholds(warning: float = 0.001, flood: float = 0.05) -> Thresholds:
     )
 
 
+def _ratio_thresholds(warning: float = 0.7, flood: float = 1.0) -> Thresholds:
+    return Thresholds(
+        metric="full_ratio",
+        unit="ratio",
+        warning_from=warning,
+        flood_from=flood,
+    )
+
+
 def test_loads_the_project_thresholds_contract() -> None:
     thresholds = get_thresholds()
 
-    assert thresholds.metric == "overflow_rate_m3s"
-    assert thresholds.unit == "m3/s"
-    assert thresholds.warning_from < thresholds.flood_from
-    assert thresholds.provisional is True
+    assert thresholds.metric == "full_ratio"
+    assert thresholds.unit == "ratio"
+    assert thresholds.warning_from == 0.7
+    assert thresholds.flood_from == 1.0
+    assert thresholds.provisional is False
+
+
+@pytest.mark.parametrize(
+    ("ratio", "expected"),
+    [
+        (0.0, "safe"),
+        (0.6999, "safe"),
+        (0.7, "warning"),
+        (0.85, "warning"),
+        (1.0, "warning"),
+        (1.0001, "flood"),
+        (2.5, "flood"),
+    ],
+)
+def test_full_ratio_status_boundaries(ratio: float, expected: str) -> None:
+    assert status_from_full_ratio(ratio, _ratio_thresholds()) == expected
+
+
+def test_full_ratio_none_is_unknown() -> None:
+    assert status_from_full_ratio(None, _ratio_thresholds()) == "unknown"
+
+
+def test_full_ratio_rejects_invalid_values() -> None:
+    thresholds = _ratio_thresholds()
+
+    with pytest.raises(ValueError, match="non-negative"):
+        status_from_full_ratio(-0.1, thresholds)
+    with pytest.raises(ValueError, match="finite"):
+        status_from_full_ratio(float("nan"), thresholds)
+    with pytest.raises(ValueError, match="finite"):
+        status_from_full_ratio(float("inf"), thresholds)
+    with pytest.raises(TypeError):
+        status_from_full_ratio(True, thresholds)  # type: ignore[arg-type]
 
 
 @pytest.mark.parametrize(

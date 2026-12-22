@@ -33,12 +33,12 @@ def test_meta() -> None:
     assert data["rainfall_range"]["max"] == 150
     assert data["rainfall_range"]["unit"] == "mm/h"
 
-    # Thresholds
-    assert data["thresholds"]["metric"] == "overflow_rate_m3s"
-    assert data["thresholds"]["unit"] == "m3/s"
-    assert data["thresholds"]["warning_from"] == 0.001
-    assert data["thresholds"]["flood_from"] == 0.05
-    assert data["thresholds"]["provisional"] is True
+    # Thresholds (Civil full_ratio rule)
+    assert data["thresholds"]["metric"] == "full_ratio"
+    assert data["thresholds"]["unit"] == "ratio"
+    assert data["thresholds"]["warning_from"] == 0.7
+    assert data["thresholds"]["flood_from"] == 1.0
+    assert data["thresholds"]["provisional"] is False
 
     # Bounds (Bali)
     assert data["bounds"]["south"] == -8.95

@@ -10,7 +10,12 @@ from typing import Literal, Protocol
 from pydantic import BaseModel
 
 from backend.core.site_profile import RainSummary, SitePrediction
-from backend.core.status import Thresholds, status_from_rate
+from backend.core.status import (
+    Thresholds,
+    get_thresholds,
+    status_from_full_ratio,
+    status_from_rate,
+)
 
 
 class ModelInfo(BaseModel):
@@ -106,9 +111,32 @@ class StubPredictor:
             else float(rainfall_intensity)
         )
         rate = self.predict(static_params, effective_rain)
+        limits = thresholds if thresholds is not None else get_thresholds()
+        if limits.metric == "full_ratio":
+            catchment_area = float(static_params.get("catchment_area", 2.0))
+            imperviousness = float(static_params.get("imperviousness", 65.0))
+            channel_width = float(static_params.get("channel_width", 0.8))
+            channel_depth = float(static_params.get("channel_depth", 0.8))
+            land_slope = float(static_params.get("land_slope", 1.0))
+            channel_roughness = float(static_params.get("channel_roughness", 0.025))
+            runoff = (
+                (effective_rain / 3600.0)
+                * (catchment_area * 10.0)
+                * max(0.05, imperviousness / 100.0)
+            )
+            capacity_proxy = (
+                0.05
+                * (channel_width * channel_depth)
+                * math.sqrt(max(land_slope, 0.05) / 100.0)
+                / max(channel_roughness, 0.01)
+            )
+            ratio_proxy = runoff / capacity_proxy if capacity_proxy > 0 else 0.0
+            status = status_from_full_ratio(max(0.0, ratio_proxy), limits)
+        else:
+            status = status_from_rate(rate, limits)
         return SitePrediction(
             overflow_rate_m3s=rate,
-            status=status_from_rate(rate, thresholds),
+            status=status,
             prediction_state="ok",
             rain_summary=RainSummary(
                 durasi_hujan_jam=0.0,

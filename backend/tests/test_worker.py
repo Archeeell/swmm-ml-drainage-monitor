@@ -10,7 +10,6 @@ import pytest
 
 from backend.core.predictor import ModelInfo, StubPredictor
 from backend.core.schema import get_params_schema
-from backend.core.status import status_from_rate
 from backend.worker.open_meteo import OpenMeteoRequestError, RainfallReading
 from backend.worker.run import run_worker
 from backend.worker.store import PointRecord
@@ -106,11 +105,17 @@ def test_writes_latest_reading_and_meta_for_each_active_point() -> None:
     assert source.calls == [(-8.65, 115.21), (-8.66, 115.21)]
 
     for entry, point in zip(store.predictions, store.points, strict=True):
-        expected_rate = predictor.predict(dict(point.params), 12.0)
+        expected = predictor.predict_site(dict(point.params), 12.0)
         assert entry["point_id"] == point.id
         assert entry["rainfall_intensity"] == pytest.approx(12.0)
-        assert entry["overflow_rate_m3s"] == pytest.approx(expected_rate)
-        assert entry["status"] == status_from_rate(expected_rate)
+        assert entry["overflow_rate_m3s"] == pytest.approx(expected.overflow_rate_m3s)
+        assert entry["status"] == expected.status
+        assert isinstance(entry["status"], str) and entry["status"] in (
+            "safe",
+            "warning",
+            "flood",
+            "unknown",
+        )
         assert entry["model_version"] == "stub-0"
         assert entry["is_stub"] is True
         assert entry["observed_at"] == OBSERVED_AT

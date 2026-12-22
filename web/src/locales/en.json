@@ -70,6 +70,9 @@
       "safe": "Below the warning limit of {{limit}} m3/s",
       "warning": "Above the warning limit of {{limit}} m3/s",
       "flood": "Above the flood limit of {{limit}} m3/s",
+      "safeRatio": "Full ratio below {{limit}}",
+      "warningRatio": "Full ratio between {{min}} and {{max}}",
+      "floodRatio": "Full ratio above {{limit}}",
       "unknown": "No prediction for this point yet"
     }
   },
@@ -97,11 +100,13 @@
   "legend": {
     "title": "Legend",
     "unit": "Overflow rate, m3/s",
+    "unitRatio": "Channel full ratio, %",
     "show": "Show legend",
     "hide": "Hide legend",
     "rangeSafe": "< {{value}}",
     "rangeWarning": "{{min}}–{{max}}",
-    "rangeFlood": "≥ {{value}}"
+    "rangeFlood": "≥ {{value}}",
+    "rangeFloodRatio": "> {{value}}"
   },
   "history": {
     "title": "Overflow history",

@@ -97,7 +97,7 @@ export function HistoryChart({
   const series = useMemo(() => toChartPoints(readings), [readings]);
 
   const validThresholds = useMemo(() => {
-    if (!thresholds) return null;
+    if (!thresholds || thresholds.metric === "full_ratio") return null;
     const { warning_from, flood_from } = thresholds;
     if (
       !Number.isFinite(warning_from) ||

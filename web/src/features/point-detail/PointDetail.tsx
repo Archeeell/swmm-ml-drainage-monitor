@@ -20,6 +20,7 @@ import {
   getPointStatus,
   getStatusMeta,
   getStatusThresholdDisplay,
+  isFullRatioMetric,
 } from "@/lib/status";
 import {
   formatRelativeAge,
@@ -88,19 +89,29 @@ export function PointDetail({
     thresholds,
     activeLanguage,
   );
+  const ratioMetric = isFullRatioMetric(thresholds);
   let contextMessage: string | null = null;
   if (status === "unknown") {
     contextMessage = t("point.context.unknown");
   } else if (thresholdDisplay.kind === "safe") {
-    contextMessage = t("point.context.safe", { limit: thresholdDisplay.value });
+    contextMessage = t(
+      ratioMetric ? "point.context.safeRatio" : "point.context.safe",
+      { limit: thresholdDisplay.value },
+    );
   } else if (thresholdDisplay.kind === "warning") {
-    contextMessage = t("point.context.warning", {
-      limit: thresholdDisplay.min,
-    });
+    contextMessage = t(
+      ratioMetric ? "point.context.warningRatio" : "point.context.warning",
+      {
+        min: thresholdDisplay.min,
+        max: thresholdDisplay.max,
+        limit: thresholdDisplay.min,
+      },
+    );
   } else if (thresholdDisplay.kind === "flood") {
-    contextMessage = t("point.context.flood", {
-      limit: thresholdDisplay.value,
-    });
+    contextMessage = t(
+      ratioMetric ? "point.context.floodRatio" : "point.context.flood",
+      { limit: thresholdDisplay.value },
+    );
   }
 
   const formattedCoords = `${formatCoordinate(point.lat, activeLanguage)}, ${formatCoordinate(point.lng, activeLanguage)}`;

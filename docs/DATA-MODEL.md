@@ -44,16 +44,18 @@ Rules: frontend forms, backend validation, and labels for the 6 summary paramete
 
 Enum: `safe | warning | flood | unknown`.
 
-Computed only in `backend/core/status.py` from `backend/core/config/thresholds.json`:
+Computed only in `backend/core/status.py` from `backend/core/config/thresholds.json`.
+
+Confirmed by Civil team (2026-12-22) based on channel **full ratio** (`rasio_penuh`, where `1.0` = 100% of channel height):
 
 ```
-rate < warning_from                    -> safe
-warning_from <= rate < flood_from      -> warning
-rate >= flood_from                     -> flood
-no reading yet                         -> unknown
+ratio < warning_from (0.70 / 70%)            -> safe
+warning_from <= ratio <= flood_from (70-100%) -> warning
+ratio > flood_from (1.00 / 100%)             -> flood
+no reading yet                               -> unknown
 ```
 
-The frontend maps the code to label, color, and shape (`DESIGN.md`).
+For legacy `overflow_rate_m3s` configs, `status_from_rate()` remains available in `backend/core/status.py`. The frontend maps the status code to label, color, and shape (`DESIGN.md`) and formats `full_ratio` thresholds as percentages when `thresholds.metric === "full_ratio"`.
 
 ## 4. Firestore collections
 
@@ -183,7 +185,7 @@ The seed script (`backend/scripts/seed_points.py`) validates each entry against 
 |---|---|---|---|
 | Static parameter list and ranges | `shared/params.schema.json` | 6 placeholders | Civil + Electrical |
 | Model output | this file, API | overflow rate (m3/s) | Electrical |
-| Thresholds | `backend/core/config/thresholds.json` | warning 0.001, flood 0.05 m3/s | Civil |
+| Thresholds | `backend/core/config/thresholds.json` | `full_ratio`: warning `0.7` (70%), flood `1.0` (100%) | **confirmed** by Civil (2026-12-22) |
 | Rainfall training range | `shared/params.schema.json` (`dynamic.max`) | 0-150 mm/h | Electrical |
 | Bali bounds | API contract | see there | Developer |
 

@@ -38,7 +38,7 @@ from backend.core.site_profile import (
     scalar_rainfall_to_hourly,
     validate_site_profile,
 )
-from backend.core.status import Thresholds, status_from_rate
+from backend.core.status import Thresholds, status_from_full_ratio, status_from_rate
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MODEL_PATH = REPO_ROOT / "ml" / "model_shared_pemogan_production_v5_2.joblib"
@@ -455,7 +455,12 @@ class ModelPredictor:
                     peak_flooding_rate_m3s=round(peak, 6),
                     volume_m3=round(vol, 4),
                     duration_min=round(dur, 3),
-                    status=status_from_rate(peak, thresholds),
+                    status=(
+                        status_from_full_ratio(ratio, thresholds)
+                        if (thresholds is not None and thresholds.metric == "full_ratio")
+                        or thresholds is None
+                        else status_from_rate(peak, thresholds)
+                    ),
                     interval_peak_q90=_interval(peak, qp, 6),
                     interval_volume_q90=_interval(vol, qv, 4),
                     interval_duration_q90=_interval(dur, qd, 3),
@@ -471,7 +476,13 @@ class ModelPredictor:
             )
         )
         headline_rate = max(j.peak_flooding_rate_m3s for j in junctions)
-        headline_status = status_from_rate(headline_rate, thresholds)
+        headline_ratio = max(j.full_ratio for j in junctions)
+        headline_status = (
+            status_from_full_ratio(headline_ratio, thresholds)
+            if (thresholds is not None and thresholds.metric == "full_ratio")
+            or thresholds is None
+            else status_from_rate(headline_rate, thresholds)
+        )
         return SitePrediction(
             overflow_rate_m3s=round(headline_rate, 6),
             status=headline_status,
