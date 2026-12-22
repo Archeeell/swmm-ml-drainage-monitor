@@ -2,10 +2,10 @@
 
 Handoff file between agent sessions. **Overwrite the "Current state" sections at the end of every session.** Keep it short.
 
-Last updated: 2026-12-22 20:52 WITA by: OpenCode Agent
+Last updated: 2026-12-22 21:35 WITA by: OpenCode Agent
 
 ## Current milestone
-Report window (`R-01`–`R-04`). Feature freeze `v1.0-freeze` tagged at `b835e20`. **R-01 complete: Civil `full_ratio` threshold implemented, v5.2 model deployed, 6 demo points in production (real `L1`–`L4` kept in `data/` only due to OOD). Ready for R-02 screenshots.**
+Report window (`R-01`–`R-04`). Feature freeze `v1.0-freeze` tagged at `b835e20`. **R-01 complete: Civil `full_ratio` threshold implemented, v5.2 model deployed, 4 Pemogan demo points in production (real `L1`–`L4` kept in `data/` only due to OOD). Ready for R-02 screenshots recapture with the 4 new points.**
 
 ## R-01 Audit, Threshold Update, and Demo-Point Decision (2026-12-22)
 - **Raw Civil data audited** (`data/EXCEL NEW PEMOGAN.xlsx`, `data/data.txt`, `data/parameter_range.txt`):
@@ -121,6 +121,18 @@ Report window (`R-01`–`R-04`). Feature freeze `v1.0-freeze` tagged at `b835e20
 - **Bugfix #3** (branch `fix/channel-roughness-range`, PR #4, merged to `main` at `8864551`, closes issue #5): restricted `channel_roughness` in `shared/params.schema.json` to `0.025`–`0.0251` (step `0.0001`) because the v5.2 model only supports `manning_n = 0.025`; out-of-range user input is rejected (no silent override/clamping). Updated backend/frontend fixtures, mocks, and demo points to `0.025`, documents, and added explicit rejection tests. Fixed the schema step-vs-range check to tolerate floating-point error (`0.0251 - 0.025`). **Additional fix (commit `5c9de9a`)**: Added `load_dotenv()` to `seed_points.py` (matching worker behavior) to fix credential resolution from `backend/.env`, then successfully re-seeded Firestore with corrected demo points (`channel_roughness: 0.025`). Worker verified 6/6 points ok. Gates: `ruff check backend api/index.py` clean, `pytest backend/tests -q` **127 passed**, `npm run lint` clean, `npm run typecheck` clean, `npm run test` **20 files / 124 passed**, `npm run build` succeeded.
 - **Production redeploy and smoke test** (2026-12-22): rebuilt `web/` with `VITE_DATA_SOURCE=firebase` and `VITE_API_BASE_URL=https://drainage-overflow-monitor-api.vercel.app/api/v1`, then deployed Firebase Hosting (new bundle `index-B5InSBwM.js`). Production smoke test: `GET /api/v1/meta` 200 with real v5.2 model (`is_stub: false`); `GET /api/v1/points` 6 points, all `channel_roughness: 0.025`, no values outside `0.025`–`0.0251`; Playwright at 1280px confirmed 6 markers, demo badge, point detail showing `n Manning` `0,0250`, what-if slider at 50 mm/h rendering J1–J4 predictions, and add-point form showing `Rentang 0,0250–0,0251` while rejecting `0,0249` with `Nilai harus antara 0,0250 dan 0,0251` (no `POST /points` request). 0 console errors. Note: another demo point (`[Demo] Jl. Hayam Wuruk - Renon`) still returns `out_of_range` (`network_total_area_ha=7.6`), unrelated to this fix.
 
+## Demo Points Reduced to 4 Around Pemogan (2026-12-22, branch `chore/demo-points-pemogan`)
+- Replaced the 6 Denpasar demo points with **4 demo points scattered inside Kelurahan Pemogan** (coordinates verified inside the Pemogan boundary via OSM/Nominatim):
+  - `[Demo] Jl. Raya Pemogan` — `-8.707553, 115.198996`
+  - `[Demo] Jl. Gelogor Carik` — `-8.699393, 115.191626`
+  - `[Demo] Jl. Bypass Ngurah Rai - Pemogan` — `-8.72008, 115.196623`
+  - `[Demo] Jl. Kepaon Indah` — `-8.71, 115.203`
+- Kept existing in-domain static parameters (`channel_roughness: 0.025`) so the v5.2 model stays in-domain. All points remain `[Demo]`, `is_demo: true`, `is_stub: true` with the visible demo-data badge.
+- Updated `backend/scripts/demo_points.json`, `web/src/data/mockDataSource.ts` (4 templates: safe + stale, warning, flood, unknown/no-data), affected tests, `backend/scripts/seed_points.py` docstring, and `docs/DATA-MODEL.md`.
+- Reseeded Firestore: deleted 6 old points + readings, wrote 4 demo points. Local worker with `MODEL_KIND=model` (v5.2 `B_shared`): **4/4 ok**, `latest`/readings populated (`safe`/`warning`/`flood`). Production API `GET /api/v1/points` returns 4 points; Playwright production check at 1280px shows 4 markers, demo badge, 0 console errors.
+- Gates: `ruff check backend api/index.py` clean; `pytest backend/tests -q` **136 passed**; `npm run lint` clean; `npm run typecheck` clean; `npm run test` **20 files / 126 passed**; `npm run build` succeeded.
+- R-02 screenshots must be recaptured on the separate R-02 branch with these 4 points.
+
 ## In progress
 - None.
 
@@ -129,7 +141,7 @@ Report window (`R-01`–`R-04`). Feature freeze `v1.0-freeze` tagged at `b835e20
 
 ## Next
 - **R-02**: Take screenshots in both languages (production running with demo data, v5.2 model, full_ratio thresholds).
-- **R-03**: Verify demo badge is visible on all screens (keeping demo data per R-01 decision).
+- **R-03**: Verify demo badge is visible on all screens (keeping demo data per R-01 decision; now 4 Pemogan demo points).
 - **R-04**: Dec 21 spare day for submission issues.
 - Optionally trigger `gh workflow run worker.yml` to verify the hourly job works in GitHub Actions.
 
