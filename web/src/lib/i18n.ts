@@ -25,7 +25,9 @@ export function normalizeLanguage(language?: string | null): AppLanguage {
 
 export function syncDocumentLanguage(language?: string | null): void {
   if (typeof document !== "undefined") {
-    document.documentElement.lang = normalizeLanguage(language);
+    const normalized = normalizeLanguage(language);
+    document.documentElement.lang = normalized;
+    document.title = resources[normalized].translation.app.title;
   }
 }
 

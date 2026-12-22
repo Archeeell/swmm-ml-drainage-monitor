@@ -53,6 +53,7 @@ describe("i18n configuration and locale parity", () => {
     const instance = initI18n(i18next.createInstance());
     expect(instance.resolvedLanguage).toBe("id");
     expect(document.documentElement.lang).toBe("id");
+    expect(document.title).toBe("Pemantau Luapan Drainase");
 
     vi.restoreAllMocks();
   });
@@ -64,6 +65,7 @@ describe("i18n configuration and locale parity", () => {
     const instance = initI18n(i18next.createInstance());
     expect(instance.resolvedLanguage).toBe("en");
     expect(document.documentElement.lang).toBe("en");
+    expect(document.title).toBe("Drainage Overflow Monitor");
 
     vi.restoreAllMocks();
   });
@@ -73,9 +75,11 @@ describe("i18n configuration and locale parity", () => {
     await instance.changeLanguage("en");
     expect(window.localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe("en");
     expect(document.documentElement.lang).toBe("en");
+    expect(document.title).toBe("Drainage Overflow Monitor");
 
     await instance.changeLanguage("id");
     expect(window.localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe("id");
     expect(document.documentElement.lang).toBe("id");
+    expect(document.title).toBe("Pemantau Luapan Drainase");
   });
 });

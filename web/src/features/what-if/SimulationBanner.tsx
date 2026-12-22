@@ -15,8 +15,9 @@ export interface SimulationBannerProps {
  */
 export function SimulationBanner({ rainfallIntensity, onReset }: SimulationBannerProps) {
   const { t, i18n } = useTranslation();
+  const activeLanguage = i18n.resolvedLanguage ?? i18n.language;
 
-  const formattedRainfall = formatNumber(rainfallIntensity, i18n.language, {
+  const formattedRainfall = formatNumber(rainfallIntensity, activeLanguage, {
     minimumFractionDigits: 0,
     maximumFractionDigits: 1,
   });
@@ -40,7 +41,7 @@ export function SimulationBanner({ rainfallIntensity, onReset }: SimulationBanne
         size="sm"
         onClick={onReset}
         className="shrink-0"
-        aria-label={t("whatif.resetHint")}
+        title={t("whatif.resetHint")}
       >
         <X className="h-4 w-4 mr-1" aria-hidden="true" />
         {t("whatif.resetButton")}
