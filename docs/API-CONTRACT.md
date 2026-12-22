@@ -145,7 +145,7 @@ Request:
     "land_slope": 1.5,
     "catchment_area": 2.0,
     "channel_width": 0.7,
-    "channel_roughness": 0.016,
+    "channel_roughness": 0.025,
     "channel_depth": 0.8,
     "imperviousness": 65
   }

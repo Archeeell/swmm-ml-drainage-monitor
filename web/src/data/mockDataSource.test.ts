@@ -117,7 +117,7 @@ describe("mockDataSource", () => {
         land_slope: 1.2,
         catchment_area: 2.5,
         channel_width: 0.9,
-        channel_roughness: 0.015,
+        channel_roughness: 0.025,
         channel_depth: 0.9,
         imperviousness: 70,
       },
@@ -144,6 +144,18 @@ describe("mockDataSource", () => {
       ),
     ).rejects.toMatchObject({
       code: "validation_error",
+    });
+    await expect(
+      ds.createPoint(
+        {
+          ...validInput,
+          params: { ...validInput.params, channel_roughness: 0.0249 },
+        },
+        "demo",
+      ),
+    ).rejects.toMatchObject({
+      code: "validation_error",
+      fields: { "params.channel_roughness": "out_of_range" },
     });
 
     const created = await ds.createPoint(validInput, "demo");

@@ -38,7 +38,7 @@ The real v5.2 model (`model_shared_pemogan_production_v5_2.joblib`) operates on 
 - Feature ranges enforced by `bundle["feature_ranges"]` with `ood_tolerance = 0.05`. Notable constant training features: `durasi_hujan_jam` = `[6.0, 6.0]` and `manning_n` = `[0.025, 0.025]`.
 - Note on Civil `L1`-`L4` raw metadata: the four Pemogan baseline profiles (`area_s1..s4` 0.10-0.66 ha, `L2 lebar` 2.85 m, some `s0` < 0.0005) fall outside the v5.2 training domain (`local_area_ha` 2.0-20.0 ha, `channel_width_m` 0.4-1.8 m, `conduit_slope` 0.0005-0.01). Do **not** silently rescale or claim dummy profiles as real field data; Civil/Electrical must confirm final ranges/retraining before seeding non-demo points.
 
-Rules: frontend forms, backend validation, and labels for the 6 summary parameters are generated from `shared/params.schema.json`. Never hardcode parameter keys or ranges elsewhere.
+Rules: frontend forms, backend validation, and labels for the 6 summary parameters are generated from `shared/params.schema.json`. Never hardcode parameter keys or ranges elsewhere. `channel_roughness` is restricted to `0.025`–`0.0251` because the v5.2 model only supports Manning n = `0.025`; values outside this range are rejected, never clamped or silently replaced.
 
 ## 3. Status
 
@@ -68,7 +68,7 @@ The frontend maps the code to label, color, and shape (`DESIGN.md`).
     "land_slope": 1.2,
     "catchment_area": 3.4,
     "channel_width": 0.8,
-    "channel_roughness": 0.015,
+    "channel_roughness": 0.025,
     "channel_depth": 0.9,
     "imperviousness": 70
   },

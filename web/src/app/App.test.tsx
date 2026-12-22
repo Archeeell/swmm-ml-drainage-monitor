@@ -335,7 +335,7 @@ describe("App dashboard M1-01..M1-04", () => {
       target: { value: "0.8" },
     });
     fireEvent.change(screen.getByLabelText(/^Channel roughness/), {
-      target: { value: "0.015" },
+      target: { value: "0.025" },
     });
     fireEvent.change(screen.getByLabelText(/^Channel depth/), {
       target: { value: "0.9" },

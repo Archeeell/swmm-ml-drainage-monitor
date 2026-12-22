@@ -27,7 +27,7 @@ VALID_PARAMS: dict[str, float] = {
     "land_slope": 1.5,
     "catchment_area": 2.0,
     "channel_width": 0.7,
-    "channel_roughness": 0.016,
+    "channel_roughness": 0.025,
     "channel_depth": 0.8,
     "imperviousness": 65.0,
 }
@@ -287,6 +287,30 @@ def test_create_point_validates_params_against_shared_schema(
     fields = resp_keys.json()["error"]["fields"]
     assert fields["params.imperviousness"] == "required"
     assert fields["params.unexpected_param"] == "unknown_field"
+
+
+def test_create_point_rejects_channel_roughness_outside_model_range(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("ADMIN_PASSCODE", ADMIN_PASSCODE)
+    repo = _MockPointsRepository()
+    client, _ = _setup_overrides(repo)
+    headers = {"X-Admin-Passcode": ADMIN_PASSCODE}
+
+    for bad_value in (0.0249, 0.0252):
+        response = client.post(
+            "/api/v1/points",
+            json={
+                **VALID_PAYLOAD,
+                "params": {**VALID_PARAMS, "channel_roughness": bad_value},
+            },
+            headers=headers,
+        )
+        assert response.status_code == 422
+        error = response.json()["error"]
+        assert error["code"] == "validation_error"
+        assert error["fields"] == {"params.channel_roughness": "out_of_range"}
+    assert repo.get_active_points() == ()
 
 
 def test_create_point_validates_optional_site_profile(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -85,6 +85,25 @@ def test_rejects_non_numeric_values() -> None:
         validate_static_params(values, schema)
 
 
+def test_channel_roughness_is_restricted_to_model_supported_range() -> None:
+    schema = get_params_schema()
+    spec = schema.get_param("channel_roughness")
+    values = _midpoint_params(schema)
+
+    assert spec.min == pytest.approx(0.025)
+    assert spec.max == pytest.approx(0.0251)
+    assert validate_static_params(
+        {**values, "channel_roughness": 0.025}, schema
+    ).model_dump()["channel_roughness"] == pytest.approx(0.025)
+    assert validate_static_params(
+        {**values, "channel_roughness": 0.0251}, schema
+    ).model_dump()["channel_roughness"] == pytest.approx(0.0251)
+
+    for bad_value in (0.0249, 0.0252):
+        with pytest.raises(ValidationError):
+            validate_static_params({**values, "channel_roughness": bad_value}, schema)
+
+
 def test_rainfall_input_validation_and_training_range() -> None:
     schema = get_params_schema()
     spec = schema.dynamic

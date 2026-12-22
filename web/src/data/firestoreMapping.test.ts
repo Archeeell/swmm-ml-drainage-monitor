@@ -20,7 +20,7 @@ function validPointData(): Record<string, unknown> {
       land_slope: 1.4,
       catchment_area: 2.2,
       channel_width: 1.2,
-      channel_roughness: 0.014,
+      channel_roughness: 0.025,
       channel_depth: 1.1,
       imperviousness: 68,
     },

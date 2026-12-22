@@ -67,7 +67,7 @@ Use the dry-run option without writing:
 gh workflow run worker.yml --repo Archeeell/swmm-ml-drainage-monitor -f dry_run=true
 ```
 
-After a live run, check the logs for `worker status: ok (N/N point(s) ok)` and confirm in Firestore that `meta/system.last_worker_run` updated and `worker_status` is `ok` (or `partial` if some points are out of range, e.g. demo points with `manning_n` outside v5.2 training range).
+After a live run, check the logs for `worker status: ok (N/N point(s) ok)` and confirm in Firestore that `meta/system.last_worker_run` updated and `worker_status` is `ok` (or `partial` if some points are out of range of the model training domain).
 
 ## Swapping the model (R-01)
 

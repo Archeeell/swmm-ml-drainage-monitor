@@ -37,10 +37,10 @@
       "key": "channel_roughness",
       "label": { "en": "Channel roughness (Manning n)", "id": "Kekasaran saluran (n Manning)" },
       "unit": "",
-      "min": 0.011,
-      "max": 0.035,
-      "step": 0.001,
-      "origin": "draft",
+      "min": 0.025,
+      "max": 0.0251,
+      "step": 0.0001,
+      "origin": "model-supported range (v5.2 trained with manning_n = 0.025)",
       "provisional": true
     },
     {

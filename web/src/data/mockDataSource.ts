@@ -71,7 +71,7 @@ function stubPredictOverflowRate(
   const channelWidth = params.channel_width ?? 0.8;
   const channelDepth = params.channel_depth ?? 0.8;
   const landSlope = params.land_slope ?? 1.0;
-  const channelRoughness = params.channel_roughness ?? 0.015;
+  const channelRoughness = params.channel_roughness ?? 0.025;
 
   const runoff =
     (rainfallIntensity / 3600) *
@@ -116,7 +116,7 @@ const DUMMY_DENPASAR_TEMPLATES: readonly SeedPointTemplate[] = [
       land_slope: 1.4,
       catchment_area: 2.2,
       channel_width: 1.2,
-      channel_roughness: 0.014,
+      channel_roughness: 0.025,
       channel_depth: 1.1,
       imperviousness: 68,
     },
@@ -133,12 +133,12 @@ const DUMMY_DENPASAR_TEMPLATES: readonly SeedPointTemplate[] = [
       land_slope: 0.7,
       catchment_area: 4.8,
       channel_width: 0.75,
-      channel_roughness: 0.017,
+      channel_roughness: 0.025,
       channel_depth: 0.85,
       imperviousness: 82,
     },
     createdOffsetHours: 168,
-    latestRainfall: 24.5,
+    latestRainfall: 12.0,
     latestOffsetMinutes: 20,
   },
   {
@@ -150,7 +150,7 @@ const DUMMY_DENPASAR_TEMPLATES: readonly SeedPointTemplate[] = [
       land_slope: 0.4,
       catchment_area: 7.5,
       channel_width: 0.65,
-      channel_roughness: 0.02,
+      channel_roughness: 0.025,
       channel_depth: 0.75,
       imperviousness: 90,
     },
@@ -167,7 +167,7 @@ const DUMMY_DENPASAR_TEMPLATES: readonly SeedPointTemplate[] = [
       land_slope: 1.8,
       catchment_area: 1.9,
       channel_width: 1.1,
-      channel_roughness: 0.013,
+      channel_roughness: 0.025,
       channel_depth: 1.0,
       imperviousness: 55,
     },
@@ -184,7 +184,7 @@ const DUMMY_DENPASAR_TEMPLATES: readonly SeedPointTemplate[] = [
       land_slope: 0.9,
       catchment_area: 4.1,
       channel_width: 0.8,
-      channel_roughness: 0.016,
+      channel_roughness: 0.025,
       channel_depth: 0.9,
       imperviousness: 76,
     },
@@ -201,7 +201,7 @@ const DUMMY_DENPASAR_TEMPLATES: readonly SeedPointTemplate[] = [
       land_slope: 0.6,
       catchment_area: 3.6,
       channel_width: 0.95,
-      channel_roughness: 0.015,
+      channel_roughness: 0.025,
       channel_depth: 0.95,
       imperviousness: 70,
     },
