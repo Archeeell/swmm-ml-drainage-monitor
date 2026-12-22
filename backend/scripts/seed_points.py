@@ -51,6 +51,7 @@ DEMO_POINTS_PATH = Path(__file__).resolve().parent / "demo_points.json"
 POINTS_COLLECTION = "points"
 READINGS_COLLECTION = "readings"
 BATCH_LIMIT = 400
+ENV_FILE = REPO_ROOT / "backend" / ".env"
 
 DEFAULT_MAX_POINTS = 20
 
@@ -282,6 +283,13 @@ def _max_points() -> int:
     return value
 
 
+def _load_env() -> None:
+    from dotenv import load_dotenv
+
+    if ENV_FILE.is_file():
+        load_dotenv(ENV_FILE, override=False)
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Seed the Firestore points collection from Civil data or demo points.",
@@ -295,7 +303,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--service-account",
         help="Service account JSON path. Falls back to FIREBASE_SERVICE_ACCOUNT_JSON, "
-        "then GOOGLE_APPLICATION_CREDENTIALS.",
+        "then GOOGLE_APPLICATION_CREDENTIALS from backend/.env.",
     )
     parser.add_argument("--project", help="Google Cloud project ID (optional)")
     parser.add_argument(
@@ -314,6 +322,7 @@ def _build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     """CLI entry point. Returns a process exit code."""
     args = _build_parser().parse_args(argv)
+    _load_env()
 
     try:
         plan = load_seed_points(args.data_file)
