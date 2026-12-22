@@ -44,7 +44,7 @@
     "lng": 115.2356,
     "params": {
       "land_slope": 1.8,
-      "catchment_area": 1.9,
+      "catchment_area": 2.5,
       "channel_width": 1.1,
       "channel_roughness": 0.025,
       "channel_depth": 1.0,

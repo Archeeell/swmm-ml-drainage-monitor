@@ -1,0 +1,54 @@
+[
+  {
+    "name": "Pemogan - Lokasi 1",
+    "lat": -8.718812,
+    "lng": 115.198559,
+    "params": {
+      "land_slope": 0.3087,
+      "catchment_area": 0.44,
+      "channel_width": 0.7,
+      "channel_roughness": 0.025,
+      "channel_depth": 0.5,
+      "imperviousness": 77.5
+    }
+  },
+  {
+    "name": "Pemogan - Lokasi 2",
+    "lat": -8.717998,
+    "lng": 115.20027,
+    "params": {
+      "land_slope": 0.5435,
+      "catchment_area": 0.3,
+      "channel_width": 2.85,
+      "channel_roughness": 0.025,
+      "channel_depth": 0.4,
+      "imperviousness": 68.8
+    }
+  },
+  {
+    "name": "Pemogan - Lokasi 3",
+    "lat": -8.717433,
+    "lng": 115.200532,
+    "params": {
+      "land_slope": 0.416,
+      "catchment_area": 0.6,
+      "channel_width": 1.15,
+      "channel_roughness": 0.025,
+      "channel_depth": 0.4,
+      "imperviousness": 71.2
+    }
+  },
+  {
+    "name": "Pemogan - Lokasi 4",
+    "lat": -8.717388,
+    "lng": 115.201083,
+    "params": {
+      "land_slope": 0.423,
+      "catchment_area": 0.25,
+      "channel_width": 0.4,
+      "channel_roughness": 0.025,
+      "channel_depth": 0.4,
+      "imperviousness": 75.0
+    }
+  }
+]
