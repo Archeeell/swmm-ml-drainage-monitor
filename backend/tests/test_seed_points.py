@@ -42,7 +42,7 @@ def test_demo_fallback_when_civil_data_is_missing(tmp_path: Path) -> None:
 
     assert plan.is_demo is True
     assert plan.source_path == DEMO_POINTS_PATH
-    assert len(plan.points) >= 5
+    assert len(plan.points) == 4
     expected_keys = set(get_params_schema().static_keys)
 
     for point in plan.points:

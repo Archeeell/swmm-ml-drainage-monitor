@@ -1,8 +1,8 @@
 """Seed the Firestore `points` collection.
 
 Reads real point data from `data/points.json` (Civil teammate) when the file
-exists. Otherwise falls back to six demo points around Denpasar, flagged
-`is_demo: true` and `is_stub: true` so the UI shows the demo-data badge.
+exists. Otherwise falls back to four demo points around Pemogan (Denpasar),
+flagged `is_demo: true` and `is_stub: true` so the UI shows the demo-data badge.
 
 Every point is validated against `shared/params.schema.json` and the Bali
 bounds before anything is written. Nothing is written with `--dry-run`.

@@ -177,7 +177,7 @@ All writes use the Admin SDK in the backend (worker, `POST /points`), which bypa
 ]
 ```
 
-The seed script (`backend/scripts/seed_points.py`) validates each entry against the parameter schema and writes it with `is_demo: false` and `is_stub: false`. If `data/points.json` does not exist, it seeds six Denpasar demo points with `is_demo: true` and `is_stub: true` instead. Run `python -m backend.scripts.seed_points --dry-run` first; `--replace` deletes existing points and readings before reseeding. Also expected from Civil: value ranges for each parameter and the status thresholds.
+The seed script (`backend/scripts/seed_points.py`) validates each entry against the parameter schema and writes it with `is_demo: false` and `is_stub: false`. If `data/points.json` does not exist, it seeds four demo points scattered around Pemogan (Denpasar) with `is_demo: true` and `is_stub: true` instead. Run `python -m backend.scripts.seed_points --dry-run` first; `--replace` deletes existing points and readings before reseeding. Also expected from Civil: value ranges for each parameter and the status thresholds.
 
 ## 7. Provisional register
 
