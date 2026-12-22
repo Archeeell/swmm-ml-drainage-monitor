@@ -2,10 +2,19 @@
 
 Handoff file between agent sessions. **Overwrite the "Current state" sections at the end of every session.** Keep it short.
 
-Last updated: 2026-12-22 21:42 WITA by: OpenCode Agent
+Last updated: 2026-12-22 21:46 WITA by: OpenCode Agent
 
 ## Current milestone
-Report window (`R-01`–`R-04`). Feature freeze `v1.0-freeze` tagged at `b835e20`. **R-01 complete: Civil `full_ratio` threshold implemented, v5.2 model deployed, 4 Pemogan demo points in production (real `L1`–`L4` kept in `data/` only due to OOD). R-02 complete: 16 production screenshots (ID/EN, desktop/mobile) recaptured with the 4 Pemogan demo points live in Firestore. Ready for R-03 (demo badge visible in all 16 screenshots).**
+Report window (`R-01`–`R-04`). Feature freeze `v1.0-freeze` tagged at `b835e20`. **R-01 complete: Civil `full_ratio` threshold implemented, v5.2 model deployed, 4 Pemogan demo points in production. R-02 complete: 16 production screenshots (ID/EN, desktop/mobile) recaptured with the 4 Pemogan demo points live in Firestore. R-03 complete: demo badge verified visible in all 22 live screen states (desktop/mobile, ID/EN, 0 errors) and in all 16 R-02 screenshots; all 4 points are `is_demo: true`, `is_stub: true`.** Next: R-04 spare day (submission problems only).
+
+## R-03 Demo Badge Verification (2026-12-22, branch `docs/r-03-demo-badge`)
+- Production check (`https://gen-lang-client-0547563139.web.app`) via new `scripts/verify-demo-badge.js` (Playwright): **22/22 states passed**, 4 markers loaded in every state, **0 console/page errors**.
+  - Desktop 1280×800 + mobile 375×812, both ID and EN: dashboard, point detail, history chart, what-if simulation (80 mm/h), map legend, add-point dialog; mobile bottom sheet in half/peek/full snap.
+  - Demo badge ("Data demo" / "Demo data") was rendered and inside the viewport in every state (header badge on all screens; extra point-detail badge visible on desktop panel and mobile expanded sheet; header badge remains visible above the add-point dialog backdrop).
+- `GET /api/v1/points` confirms 4 points, all `is_demo: true`, `is_stub: true` (`latest.is_stub: false` from v5.2 model): `[Demo] Jl. Bypass Ngurah Rai - Pemogan`, `[Demo] Jl. Raya Pemogan`, `[Demo] Jl. Gelogor Carik`, `[Demo] Jl. Kepaon Indah`. No points with `is_demo: false` in production.
+- Reviewed all **16 R-02 screenshots** (`screenshots/01`–`16`): 10 × 1280×800 + 6 × 375×812, all non-empty; demo badge visible in all 16 (header badge in every screenshot; point-detail badge in 02, 13, 16).
+- `screenshots/README.md` R-03 section updated with the verification results. Verification command: `node scripts/verify-demo-badge.js` (requires root `npm install` + Playwright chromium).
+- No web/backend source changes; no code gates needed. Demo data kept per R-01 decision (all 4 Pemogan points remain `is_demo: true`).
 
 ## R-01 Audit, Threshold Update, and Demo-Point Decision (2026-12-22)
 - **Raw Civil data audited** (`data/EXCEL NEW PEMOGAN.xlsx`, `data/data.txt`, `data/parameter_range.txt`):
@@ -146,11 +155,11 @@ Report window (`R-01`–`R-04`). Feature freeze `v1.0-freeze` tagged at `b835e20
 - None.
 
 ## Branches awaiting merge
-- None. `chore/demo-points-pemogan` and `docs/r-02-screenshots` were merged into local `main` on 2026-12-22 (not pushed to `origin` yet).
+- `docs/r-03-demo-badge` (R-03: `scripts/verify-demo-badge.js` + R-03 evidence in `docs/STATUS.md`, `docs/ROADMAP.md`, `screenshots/README.md`). Local `main` is at `1bd6189` (`merge: R-02 production screenshots`).
 
 ## Next
-- **R-03**: Verify demo badge is visible on all screens (keeping demo data per R-01 decision; `is_demo: true` for all 4 Pemogan points; evidence already visible in all 16 R-02 screenshots).
-- **R-04**: Dec 21 spare day for submission issues.
+- **R-04** Dec 21 spare day: submission problems only.
+- Merge `docs/r-03-demo-badge` to `main` after user approval (no source code changed).
 - Optionally trigger `gh workflow run worker.yml` to verify the hourly job works in GitHub Actions.
 
 ## Blockers and waiting on

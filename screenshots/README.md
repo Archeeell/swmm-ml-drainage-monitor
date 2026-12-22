@@ -55,11 +55,18 @@ All 16 planned screenshots (01–16) are present and were written by `scripts/ca
 - Menu/tool interactions in the script cover both languages (ID/EN), both viewports (1280×800 and 375×812), history, what-if simulation, add-point dialogs, mobile bottom-sheet snaps (peek/full), and map legend.
 
 ### Demo Badge Verification (R-03)
-The demo data badge ("Data Demo" / "Demo Data") is visible in the header across all 16 screenshots:
-- Desktop: next to the location in the header (01–10), plus a "Data demo"/"Demo data" badge inside the point-detail prediction card (02, 08).
-- Mobile: in the header (11–16), plus the prediction-card demo badge in the bottom sheet (13, 16).
+Verified on 2026-12-22 against the live production site with **22/22 screen states passed** and **0 console/page errors** (`node scripts/verify-demo-badge.js`, Playwright; 4 `.drainage-marker-icon` markers loaded in every state):
 
-All 4 points have `is_demo: true` and `is_stub: true`; their static parameters are demo values while the displayed `latest` predictions come from the v5.2 model (`is_stub: false`). This follows the R-01 decision to keep in-domain demo points because real Pemogan sites L1–L4 fall outside the v5.2 training domain.
+| Surface | Desktop 1280×800 (ID + EN) | Mobile 375×812 (ID + EN) | Demo badge evidence |
+|---|---|---|---|
+| Dashboard / map | PASS | PASS | Header badge ("Data demo" / "Demo data") in viewport |
+| Point detail | PASS | PASS | Header badge + point-detail badge (desktop panel and mobile half/full sheet); peek sheet shows header badge |
+| History chart | PASS (scrolled panel) | PASS (expanded sheet) | Header badge stays in viewport |
+| What-if simulation (80 mm/h) | PASS | PASS | Header badge stays in viewport |
+| Map legend | PASS | PASS | Header badge stays in viewport |
+| Add-point dialog | PASS | PASS | Header badge stays visible above the dialog backdrop |
+
+All 16 R-02 screenshots (`01`–`16`) were also reviewed: 10 desktop (1280×800) + 6 mobile (375×812), all non-empty, and the demo badge is visible in every screenshot (header badge in all 16; point-detail card badge also in 02, 13, 16). All 4 points have `is_demo: true` and `is_stub: true` (confirmed via `GET /api/v1/points`); their static parameters are demo values while the displayed `latest` predictions come from the v5.2 model (`is_stub: false`). This follows the R-01 decision to keep in-domain demo points because real Pemogan sites L1–L4 fall outside the v5.2 training domain.
 
 ### Key Features Demonstrated
 
@@ -91,6 +98,16 @@ These screenshots can be used in the written report to demonstrate:
 - Core features (F1–F5 all demonstrated)
 - Internationalization (ID/EN)
 - Production deployment (live Firestore + API + worker) with demo data clearly labelled
+
+## Verifying the Demo Badge (R-03)
+
+With the 4 Pemogan demo points live in Firestore, run the production badge check:
+
+```bash
+node scripts/verify-demo-badge.js
+```
+
+It visits the production site in ID and EN at 1280×800 and 375×812, walks every screen state (dashboard, point detail, history, what-if, map legend, add-point dialog, mobile bottom-sheet snap), and fails if the demo badge is not visible in the viewport in any state. Expected result: `SUMMARY: 22/22 states passed`.
 
 ## Regenerating Screenshots
 
