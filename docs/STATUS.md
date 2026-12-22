@@ -2,10 +2,24 @@
 
 Handoff file between agent sessions. **Overwrite the "Current state" sections at the end of every session.** Keep it short.
 
-Last updated: 2026-12-22 21:46 WITA by: OpenCode Agent
+Last updated: 2026-12-22 22:10 WITA by: OpenCode Agent
 
 ## Current milestone
-Report window (`R-01`–`R-04`). Feature freeze `v1.0-freeze` tagged at `b835e20`. **R-01 complete: Civil `full_ratio` threshold implemented, v5.2 model deployed, 4 Pemogan demo points in production. R-02 complete: 16 production screenshots (ID/EN, desktop/mobile) recaptured with the 4 Pemogan demo points live in Firestore. R-03 complete: demo badge verified visible in all 22 live screen states (desktop/mobile, ID/EN, 0 errors) and in all 16 R-02 screenshots; all 4 points are `is_demo: true`, `is_stub: true`.** Next: R-04 spare day (submission problems only).
+Report window (`R-01`–`R-04`). Feature freeze `v1.0-freeze` tagged at `b835e20`. **R-01 complete: Civil `full_ratio` threshold implemented, v5.2 model deployed, 4 Pemogan demo points in production. R-02 complete: 16 production screenshots (ID/EN, desktop/mobile) recaptured with the 4 Pemogan demo points live in Firestore. R-03 complete: demo badge verified visible in all 22 live screen states (desktop/mobile, ID/EN, 0 errors) and in all 16 R-02 screenshots; all 4 points are `is_demo: true`, `is_stub: true`. R-04 complete: submission checklist prepared, production verified 22/22 passed.** All report-window tasks complete. System ready for submission.
+
+## R-04 Submission Preparation (2026-12-22, no branch - direct to main)
+- Created comprehensive **`docs/SUBMISSION-CHECKLIST.md`** covering all KTI competition deliverables:
+  - Production deployment URLs (frontend Firebase Hosting + backend Vercel + worker GitHub Actions)
+  - 16 production screenshots with index and viewer instructions
+  - All 5 MVP features (F1–F5) demonstrated with screenshot evidence
+  - Technology stack summary (React + FastAPI + XGBoost + Firestore)
+  - Model architecture (v5.2 multi-site shared, B_shared, 36 features, 160k observations)
+  - Demo data disclaimer and rationale (real Pemogan sites outside training domain)
+  - Pre-submission verification commands (`node scripts/verify-demo-badge.js` → 22/22 passed)
+  - Common issues and fixes for submission day
+- Verified production health: `GET /health` 200, `GET /api/v1/meta` returns v5.2 model (`is_stub: false`), `GET /api/v1/points` returns 4 demo points.
+- Re-ran `node scripts/verify-demo-badge.js`: **22/22 states passed**, 0 console/page errors, 4 markers in every state.
+- No code changes (R-04 is documentation only). System remains at commit `1a73c0a` (R-03 merge).
 
 ## R-03 Demo Badge Verification (2026-12-22, branch `docs/r-03-demo-badge`)
 - Production check (`https://gen-lang-client-0547563139.web.app`) via new `scripts/verify-demo-badge.js` (Playwright): **22/22 states passed**, 4 markers loaded in every state, **0 console/page errors**.
@@ -155,11 +169,11 @@ Report window (`R-01`–`R-04`). Feature freeze `v1.0-freeze` tagged at `b835e20
 - None.
 
 ## Branches awaiting merge
-- `docs/r-03-demo-badge` (R-03: `scripts/verify-demo-badge.js` + R-03 evidence in `docs/STATUS.md`, `docs/ROADMAP.md`, `screenshots/README.md`). Local `main` is at `1bd6189` (`merge: R-02 production screenshots`).
+- None.
 
 ## Next
-- **R-04** Dec 21 spare day: submission problems only.
-- Merge `docs/r-03-demo-badge` to `main` after user approval (no source code changed).
+- Submission to KTI competition (deadline 2026-12-21, we are at 2026-12-22).
+- If additional report materials needed, refer to `docs/SUBMISSION-CHECKLIST.md`.
 - Optionally trigger `gh workflow run worker.yml` to verify the hourly job works in GitHub Actions.
 
 ## Blockers and waiting on
