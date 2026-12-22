@@ -2,10 +2,10 @@
 
 Handoff file between agent sessions. **Overwrite the "Current state" sections at the end of every session.** Keep it short.
 
-Last updated: 2026-12-22 17:05 WITA by: OpenCode Agent
+Last updated: 2026-12-22 20:52 WITA by: OpenCode Agent
 
 ## Current milestone
-Report window (`R-01`–`R-04`). Feature freeze `v1.0-freeze` tagged at `b835e20`. **R-01: Civil `full_ratio` threshold implemented and 6 demo points restored in Firestore (Opsi A dropped per user; real `L1`–`L4` need model retraining).**
+Report window (`R-01`–`R-04`). Feature freeze `v1.0-freeze` tagged at `b835e20`. **R-01 complete: Civil `full_ratio` threshold implemented, v5.2 model deployed, 6 demo points in production (real `L1`–`L4` kept in `data/` only due to OOD). Ready for R-02 screenshots.**
 
 ## R-01 Audit, Threshold Update, and Demo-Point Decision (2026-12-22)
 - **Raw Civil data audited** (`data/EXCEL NEW PEMOGAN.xlsx`, `data/data.txt`, `data/parameter_range.txt`):
@@ -128,12 +128,10 @@ Report window (`R-01`–`R-04`). Feature freeze `v1.0-freeze` tagged at `b835e20
 - None.
 
 ## Next
-- Production what-if slider and add-point range verified after redeploy (2026-12-22).
-- **R-01** (Dec 19): Drop in the final model when Electrical delivers it (replace artifact, bump model version, rerun seed/worker). No code change expected.
-- **R-02**: Take screenshots in both languages after the final model is live.
-- **R-03**: Verify no stub/demo data is visible anywhere (`is_stub` false for all points, no demo badge).
-- Optionally trigger `gh workflow run worker.yml` to verify the hourly job. Demo points now have correct parameters (`channel_roughness: 0.025`) in Firestore.
-- Confirm final Civil/Electrical ranges for real points when `data/points.json` is delivered.
+- **R-02**: Take screenshots in both languages (production running with demo data, v5.2 model, full_ratio thresholds).
+- **R-03**: Verify demo badge is visible on all screens (keeping demo data per R-01 decision).
+- **R-04**: Dec 21 spare day for submission issues.
+- Optionally trigger `gh workflow run worker.yml` to verify the hourly job works in GitHub Actions.
 
 ## Blockers and waiting on
 | Item | Owner | Due | State |

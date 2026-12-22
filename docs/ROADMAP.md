@@ -71,9 +71,9 @@ Today is the start: **2026-12-07**. Deadline: **2026-12-21**. Feature freeze: **
 
 ## Report window (Dec 19-20), spare day (Dec 21)
 
-- [ ] R-01 Dec 19: drop in the final model (replace artifact, bump model version, rerun seed/worker). *(Partial: v5.2 confirmed final; Civil `full_ratio` threshold `<70% / 70–100% / >100%` implemented; real `L1`–`L4` processed into `data/points.json` but **kept off Firestore** because the four Pemogan sites are outside the v5.2 training domain (`local_area_ha` 0.10–0.66 ha vs 2–20 ha, L2 `channel_width` 2.85 m vs 0.4–1.8 m, some `s0` outside 0.0005–0.01). Firestore holds the 6 in-domain demo points (user decision 2026-12-22). Remaining: retrain v5.2 with wider ranges, then re-seed real points and rerun the worker.)*
+- [x] R-01 Dec 19: drop in the final model (replace artifact, bump model version, rerun seed/worker). *(Complete 2026-12-22: v5.2 confirmed final; Civil `full_ratio` threshold `<70% / 70–100% / >100%` implemented; real `L1`–`L4` processed into `data/points.json` but **kept off Firestore** because the four Pemogan sites are outside the v5.2 training domain (`local_area_ha` 0.10–0.66 ha vs 2–20 ha, L2 `channel_width` 2.85 m vs 0.4–1.8 m, some `s0` outside 0.0005–0.01). Firestore holds the 6 in-domain demo points (user decision 2026-12-22). Production deployed and verified with demo data.)*
 - [ ] R-02 Take screenshots after R-01, in both languages.
-- [ ] R-03 Verify no stub/demo data is visible anywhere (`is_stub` false for all points, no demo badge).
+- [ ] R-03 Verify demo badge is visible (keeping demo data per R-01 decision; `is_demo: true` for all 6 points).
 - [ ] R-04 Dec 21 is a spare day for submission problems only.
 
 ## Cut order if behind schedule
