@@ -72,7 +72,7 @@ Today is the start: **2026-12-07**. Deadline: **2026-12-21**. Feature freeze: **
 ## Report window (Dec 19-20), spare day (Dec 21)
 
 - [x] R-01 Dec 19: drop in the final model (replace artifact, bump model version, rerun seed/worker). *(Complete 2026-12-22: v5.2 confirmed final; Civil `full_ratio` threshold `<70% / 70–100% / >100%` implemented; real `L1`–`L4` processed into `data/points.json` but **kept off Firestore** because the four Pemogan sites are outside the v5.2 training domain (`local_area_ha` 0.10–0.66 ha vs 2–20 ha, L2 `channel_width` 2.85 m vs 0.4–1.8 m, some `s0` outside 0.0005–0.01). Firestore holds demo points (user decision 2026-12-22; reduced to 4 Pemogan demo points later the same day). Production deployed and verified with demo data.)*
-- [ ] R-02 Take screenshots after R-01, in both languages.
+- [x] R-02 Take screenshots after R-01, in both languages. *(Complete 2026-12-22 on branch `docs/r-02-screenshots`, merged to `main`: recaptured all 16 production screenshots (desktop 1280×800 + mobile 375×812, ID + EN) with the 4 Pemogan demo points live in Firestore; added `scripts/capture-screenshots.js` and updated `screenshots/README.md` + `screenshots/viewer.html`. Verified 4 markers, demo badge, 0 console errors, 16/16 images loaded in viewer.)*
 - [ ] R-03 Verify demo badge is visible (keeping demo data per R-01 decision; `is_demo: true` for all 4 Pemogan points).
 - [ ] R-04 Dec 21 is a spare day for submission problems only.
 

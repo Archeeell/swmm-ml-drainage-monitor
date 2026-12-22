@@ -2,10 +2,10 @@
 
 Handoff file between agent sessions. **Overwrite the "Current state" sections at the end of every session.** Keep it short.
 
-Last updated: 2026-12-22 21:35 WITA by: OpenCode Agent
+Last updated: 2026-12-22 21:42 WITA by: OpenCode Agent
 
 ## Current milestone
-Report window (`R-01`–`R-04`). Feature freeze `v1.0-freeze` tagged at `b835e20`. **R-01 complete: Civil `full_ratio` threshold implemented, v5.2 model deployed, 4 Pemogan demo points in production (real `L1`–`L4` kept in `data/` only due to OOD). Ready for R-02 screenshots recapture with the 4 new points.**
+Report window (`R-01`–`R-04`). Feature freeze `v1.0-freeze` tagged at `b835e20`. **R-01 complete: Civil `full_ratio` threshold implemented, v5.2 model deployed, 4 Pemogan demo points in production (real `L1`–`L4` kept in `data/` only due to OOD). R-02 complete: 16 production screenshots (ID/EN, desktop/mobile) recaptured with the 4 Pemogan demo points live in Firestore. Ready for R-03 (demo badge visible in all 16 screenshots).**
 
 ## R-01 Audit, Threshold Update, and Demo-Point Decision (2026-12-22)
 - **Raw Civil data audited** (`data/EXCEL NEW PEMOGAN.xlsx`, `data/data.txt`, `data/parameter_range.txt`):
@@ -27,6 +27,15 @@ Report window (`R-01`–`R-04`). Feature freeze `v1.0-freeze` tagged at `b835e20
 - **Firestore reseeded twice**: `L1`–`L4` real points, then reverted to the 6 demo points. Local worker run with `MODEL_KIND=model` gave **5/6 ok**; only "Jl. Gatot Subroto Tengah" failed at that hour because the live Open-Meteo series produced `posisi_puncak_hujan_norm=1.0` (outside `0.2–0.8`), not because of its parameters.
 - **Gates**: `ruff check backend api/index.py` clean; `pytest backend/tests -q` **136 passed**; `npm run lint` clean; `npm run typecheck` clean; `npm run test` **20 files / 126 passed**; `npm run build` succeeded (existing ~1.62 MB chunk warning).
 - **Schema ranges widened** in `shared/params.schema.json` for future retraining/form input: `catchment_area` `0.05–20` ha (step `0.01`), `channel_width` `0.3–4.0` m; `land_slope` kept at `0.1–5` (step `0.1`) so existing UI tests stay valid.
+
+## R-02 Production Screenshots (2026-12-22, branch `docs/r-02-screenshots`)
+- Recaptured all **16 production screenshots** from `https://gen-lang-client-0547563139.web.app` with the **4 Pemogan demo points** currently live in Firestore (point changes tracked separately on `chore/demo-points-pemogan`, not mixed into this branch):
+  - `[Demo] Jl. Raya Pemogan` (safe), `[Demo] Jl. Gelogor Carik` (warning), `[Demo] Jl. Bypass Ngurah Rai - Pemogan` (flood), `[Demo] Jl. Kepaon Indah` (safe); all `is_demo: true`, `is_stub: true`.
+- Files: `screenshots/01`–`16` (desktop 1280×800 + mobile 375×812, ID + EN), `screenshots/README.md`, `screenshots/viewer.html`, and `scripts/capture-screenshots.js` (+ root `package.json`/`package-lock.json` with `playwright` devDependency for the capture script).
+- Newly captured (previously missing): `04-whatif-simulation-id-desktop.png`, `10-add-point-dialog-en-desktop.png`, `13-bottom-sheet-expanded-id-mobile.png`. History screenshot 03 now scrolls the panel to the full chart; mobile 11 shows all 4 markers above the peek sheet; 16 has no stray tooltip.
+- `screenshots/README.md` and `screenshots/viewer.html` updated to 4 Pemogan points, all 16 screenshots, and R-03 badge evidence.
+- Verification: capture script loaded 4 `.drainage-marker-icon` markers in both desktop/mobile runs and wrote 16/16 PNGs; Playwright production check at 1280px and 375px showed 4 markers, demo badge visible, 0 console/page errors; local `screenshots/viewer.html` loaded 16/16 images. Production API `/api/v1/meta` confirms `v5_2_multisite_shared_junction_dynwave` (`kind: model`, `is_stub: false`); `/api/v1/points` returns 4 points.
+- No web/backend source changed on this branch, so no code gates needed beyond the script run; screenshot docs are static.
 
 ## Latest fix (2026-12-22)
 - **Fixed what-if slider OOD error** (PR #4, merged to `main` at `8864551`, closes issue #5): `seed_points.py` now loads `backend/.env` automatically (matching worker behavior), fixing credential resolution. Re-seeded Firestore with corrected demo points (`channel_roughness: 0.025` instead of 0.017), eliminating "Outside the model training domain" errors on all what-if predictions. Worker run confirmed 6/6 points ok. Backend gates: ruff clean, pytest 127/127 passed. What-if slider should now work in production.
@@ -131,17 +140,16 @@ Report window (`R-01`–`R-04`). Feature freeze `v1.0-freeze` tagged at `b835e20
 - Updated `backend/scripts/demo_points.json`, `web/src/data/mockDataSource.ts` (4 templates: safe + stale, warning, flood, unknown/no-data), affected tests, `backend/scripts/seed_points.py` docstring, and `docs/DATA-MODEL.md`.
 - Reseeded Firestore: deleted 6 old points + readings, wrote 4 demo points. Local worker with `MODEL_KIND=model` (v5.2 `B_shared`): **4/4 ok**, `latest`/readings populated (`safe`/`warning`/`flood`). Production API `GET /api/v1/points` returns 4 points; Playwright production check at 1280px shows 4 markers, demo badge, 0 console errors.
 - Gates: `ruff check backend api/index.py` clean; `pytest backend/tests -q` **136 passed**; `npm run lint` clean; `npm run typecheck` clean; `npm run test` **20 files / 126 passed**; `npm run build` succeeded.
-- R-02 screenshots must be recaptured on the separate R-02 branch with these 4 points.
+- R-02 screenshots were recaptured on `docs/r-02-screenshots` (merged to `main`) with these 4 points.
 
 ## In progress
 - None.
 
 ## Branches awaiting merge
-- None.
+- None. `chore/demo-points-pemogan` and `docs/r-02-screenshots` were merged into local `main` on 2026-12-22 (not pushed to `origin` yet).
 
 ## Next
-- **R-02**: Take screenshots in both languages (production running with demo data, v5.2 model, full_ratio thresholds).
-- **R-03**: Verify demo badge is visible on all screens (keeping demo data per R-01 decision; now 4 Pemogan demo points).
+- **R-03**: Verify demo badge is visible on all screens (keeping demo data per R-01 decision; `is_demo: true` for all 4 Pemogan points; evidence already visible in all 16 R-02 screenshots).
 - **R-04**: Dec 21 spare day for submission issues.
 - Optionally trigger `gh workflow run worker.yml` to verify the hourly job works in GitHub Actions.
 
