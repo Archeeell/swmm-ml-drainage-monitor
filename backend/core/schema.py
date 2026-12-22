@@ -58,7 +58,7 @@ class ParamSpec(BaseModel):
     def _check_bounds(self) -> ParamSpec:
         if not self.min < self.max:
             raise ValueError(f"parameter '{self.key}': min must be lower than max")
-        if self.step > (self.max - self.min):
+        if self.step > (self.max - self.min) + 1e-12:
             raise ValueError(f"parameter '{self.key}': step is larger than the range")
         return self
 

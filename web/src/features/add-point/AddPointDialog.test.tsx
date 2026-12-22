@@ -45,7 +45,7 @@ function renderDialog(
         land_slope: 1.2,
         catchment_area: 3.4,
         channel_width: 0.8,
-        channel_roughness: 0.015,
+        channel_roughness: 0.025,
         channel_depth: 0.9,
         imperviousness: 70,
       },
@@ -79,7 +79,7 @@ function fillValidParameters(lang: "en" | "id" = "en") {
     land_slope: "1.5",
     catchment_area: "2.0",
     channel_width: "0.7",
-    channel_roughness: "0.016",
+    channel_roughness: "0.025",
     channel_depth: "0.8",
     imperviousness: "65",
   };
@@ -270,7 +270,7 @@ describe("AddPointDialog", () => {
       target: { value: "0,75" },
     });
     fireEvent.change(screen.getByLabelText(/Kekasaran saluran/), {
-      target: { value: "0,016" },
+      target: { value: "0,025" },
     });
     fireEvent.change(screen.getByLabelText(/Kedalaman saluran/), {
       target: { value: "0,85" },
@@ -291,7 +291,7 @@ describe("AddPointDialog", () => {
           land_slope: 1.5,
           catchment_area: 2.2,
           channel_width: 0.75,
-          channel_roughness: 0.016,
+          channel_roughness: 0.025,
           channel_depth: 0.85,
           imperviousness: 65,
         },
@@ -330,7 +330,7 @@ describe("AddPointDialog", () => {
           land_slope: 1.5,
           catchment_area: 2.0,
           channel_width: 0.7,
-          channel_roughness: 0.016,
+          channel_roughness: 0.025,
           channel_depth: 0.8,
           imperviousness: 65,
         },

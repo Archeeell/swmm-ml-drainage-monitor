@@ -70,7 +70,7 @@ class StubPredictor:
         channel_width = float(static_params.get("channel_width", 0.8))
         channel_depth = float(static_params.get("channel_depth", 0.8))
         land_slope = float(static_params.get("land_slope", 1.0))
-        channel_roughness = float(static_params.get("channel_roughness", 0.015))
+        channel_roughness = float(static_params.get("channel_roughness", 0.025))
 
         # 1 mm/h over 1 ha (10,000 m2) = 10 m3/h = 0.002778 m3/s
         runoff = (

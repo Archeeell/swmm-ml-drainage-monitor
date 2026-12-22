@@ -59,7 +59,7 @@ describe("parameter schema and Bali bounds", () => {
     );
     for (const spec of STATIC_PARAM_SPECS) {
       expect(spec.min).toBeLessThan(spec.max);
-      expect(spec.step).toBeLessThanOrEqual(spec.max - spec.min);
+      expect(spec.step).toBeLessThanOrEqual(spec.max - spec.min + 1e-12);
       expect(spec.label.en.trim().length).toBeGreaterThan(0);
       expect(spec.label.id.trim().length).toBeGreaterThan(0);
     }
@@ -107,6 +107,35 @@ describe("parameter schema and Bali bounds", () => {
         `${spec.key} Infinity`,
       ).toBe(false);
     }
+  });
+
+  it("restricts channel_roughness to the model-supported range", () => {
+    const spec = STATIC_PARAM_SPECS.find(
+      (candidate) => candidate.key === "channel_roughness",
+    );
+    expect(spec?.min).toBe(0.025);
+    expect(spec?.max).toBe(0.0251);
+
+    const base: Record<string, number> = {};
+    for (const paramSpec of STATIC_PARAM_SPECS) {
+      base[paramSpec.key] =
+        paramSpec.key === "channel_roughness"
+          ? 0.025
+          : (paramSpec.min + paramSpec.max) / 2;
+    }
+    expect(StaticParamsSchema.safeParse(base).success).toBe(true);
+    expect(
+      StaticParamsSchema.safeParse({ ...base, channel_roughness: 0.0251 })
+        .success,
+    ).toBe(true);
+    expect(
+      StaticParamsSchema.safeParse({ ...base, channel_roughness: 0.0249 })
+        .success,
+    ).toBe(false);
+    expect(
+      StaticParamsSchema.safeParse({ ...base, channel_roughness: 0.0252 })
+        .success,
+    ).toBe(false);
   });
 
   it("accepts nullable optional model fields returned by FastAPI stub mode", () => {
