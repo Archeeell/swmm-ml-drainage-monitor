@@ -5,7 +5,7 @@ Handoff file between agent sessions. **Overwrite the "Current state" sections at
 Last updated: 2026-12-22 by: OpenCode Agent
 
 ## Current milestone
-M5 - Release and freeze (`M5-01`–`M5-06`). **M5-01**, **M5-02**, **M5-03**, **M5-04**, and **M5-05** are merged and live: frontend at `https://gen-lang-client-0547563139.web.app` (redeployed 2026-12-22 with M5-04/M5-05) wired to FastAPI on Vercel Hobby (`https://drainage-overflow-monitor-api.vercel.app/api/v1`); hourly worker workflow merged at `89deb5f`. Next up: **M5-06** (`v1.0-freeze`).
+M5 - Release and freeze (`M5-01`–`M5-06`). **All M5 tasks complete**: frontend at `https://gen-lang-client-0547563139.web.app` wired to FastAPI on Vercel Hobby (`https://drainage-overflow-monitor-api.vercel.app/api/v1`); hourly worker workflow live; **feature freeze `v1.0-freeze` tagged at `b835e20`**. Next: Report window (R-01–R-04).
 
 ## Done
 - Project docs created: AGENTS.md, CLAUDE.md, GEMINI.md, PRD.md, ARCHITECTURE.md, DESIGN.md, docs/ROADMAP.md, docs/STATUS.md, docs/API-CONTRACT.md, docs/DATA-MODEL.md (**M0-01**).
@@ -93,6 +93,7 @@ M5 - Release and freeze (`M5-01`–`M5-06`). **M5-01**, **M5-02**, **M5-03**, **
   - Verified: `web/` gates `lint`, `typecheck`, `test` (19 files / 121 passed), `build` (existing ~1.62 MB chunk warning); Playwright audit at 375/768/1280 in EN/ID with 0 horizontal overflow, 0 floating-control overlaps, keyboard checks (markers, `BottomSheet` ArrowUp/Down, `LocationPickerMap` Enter, `Slider` ArrowRight, `Dialog` Escape focus return). Noted non-blocking items: neutral/input border tokens (`#e2e8f0` / `#b4bcc8` vs `#ffffff` are `1.23:1` / `1.91:1`, preserved to stay synced with Figma Make) and missing `/favicon.ico` (404 in dev).
 
 - **M5-05** (branch `fix/m5-05-i18n-pass`, merged to `main` at `e1febe6`): completed full ID/EN pass across all screens and states at 375px and 1280px (map/dashboard/legend, point detail, mobile bottom-sheet snaps, history 24h/7d + tooltip, what-if active/reset/pending/error/retry, add-point empty/validation/passcode/map pick/comma decimals, loading/waking/failed/recovered states) in mock and live Firestore/API modes; 0 horizontal overflow or text clipping issues. Fixed: initial document `<title>` aligns with default ID and now syncs with language on init and toggle (`web/index.html`, `web/src/lib/i18n.ts`), what-if values and out-of-range warning bounds use resolved locale formatting (`WhatIfSlider.tsx`, `SimulationBanner.tsx`), reset button accessible name matches visible label (`title` keeps the hint), and history tooltip uses an explicit `: ` separator (`HistoryChart.tsx`). Added `SimulationBanner.test.tsx` and i18n title tests. Gates: `lint` clean, `typecheck` clean, `test` 20 files / 123 passed, `build` succeeded (existing ~1.62 MB chunk warning). Redeployed Firebase Hosting (`web/dist` built with `VITE_DATA_SOURCE=firebase`, `VITE_API_BASE_URL=https://drainage-overflow-monitor-api.vercel.app/api/v1`, new asset `index-CdAAXlwY.js`); production smoke test in Playwright confirmed 6 markers, ID/EN title sync, add-point dialog, and 0 console errors.
+- **M5-06** (2026-12-22): created annotated tag `v1.0-freeze` at commit `b835e20` and pushed to origin. Feature freeze now in effect: only bug fixes and the final model swap (R-01) are permitted after this point.
 
 ## In progress
 - None.
@@ -101,9 +102,11 @@ M5 - Release and freeze (`M5-01`–`M5-06`). **M5-01**, **M5-02**, **M5-03**, **
 - None
 
 ## Next
-- Take **M5-06** (`v1.0-freeze`) after release checks.
-- Trigger `gh workflow run worker.yml` (optionally `-f dry_run=true`) and confirm the run time stays short and Firestore `meta/system` updates. Note: current demo points are OOD (`manning_n` 0.013-0.020 vs `[0.025, 0.025]`), so live worker runs will exit 1 / `worker_status=error` until point parameters are in the model's training range.
-- Confirm final Civil/Electrical ranges for `L1`-`L4` (raw Pemogan baseline profiles have `area_s1..s4` 0.10-0.66 ha and `L2 lebar` 2.85 m, which are outside v5.2 training ranges `local_area_ha` 2.0-20.0 ha and `channel_width_m` 0.4-1.8 m). Note that current demo points have `manning_n` 0.013-0.020, which the v5.2 model flags as `out_of_range` (`[0.025, 0.025]`).
+- **R-01** (Dec 19): Drop in the final model when Electrical delivers it (replace artifact, bump model version, rerun seed/worker). No code change expected.
+- **R-02**: Take screenshots in both languages after the final model is live.
+- **R-03**: Verify no stub/demo data is visible anywhere (`is_stub` false for all points, no demo badge).
+- Optionally trigger `gh workflow run worker.yml` to verify the hourly job. Note: current demo points are OOD (`manning_n` 0.013-0.020 vs `[0.025, 0.025]`), so live worker runs will exit 1 / `worker_status=error` until point parameters are in the model's training range.
+- Confirm final Civil/Electrical ranges for real points when `data/points.json` is delivered.
 
 ## Blockers and waiting on
 | Item | Owner | Due | State |
