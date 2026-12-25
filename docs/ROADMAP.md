@@ -76,6 +76,10 @@ Today is the start: **2026-12-07**. Deadline: **2026-12-21**. Feature freeze: **
 - [x] R-03 Verify demo badge is visible (keeping demo data per R-01 decision; `is_demo: true` for all 4 Pemogan points). *(Complete 2026-12-22 on branch `docs/r-03-demo-badge`: production Playwright check via `scripts/verify-demo-badge.js` passed 22/22 screen states across desktop 1280×800 + mobile 375×812 and ID + EN (dashboard, point detail, history, what-if, map legend, add-point dialog, mobile bottom sheet peek/half/full) with 0 console/page errors; `GET /api/v1/points` confirms 4 points all `is_demo: true`, `is_stub: true`; all 16 R-02 screenshots reviewed and badge visible in every one.)*
 - [x] R-04 Dec 21 is a spare day for submission problems only. *(Complete 2026-12-22: created comprehensive `docs/SUBMISSION-CHECKLIST.md` covering all KTI deliverables (deployment URLs, 16 screenshots with index, F1–F5 feature evidence, tech stack, model architecture, demo data disclaimer, pre-submission verification commands, common issues/fixes). Production re-verified: 22/22 states passed, 0 errors. System ready for submission.)*
 
+## Post-freeze fixes
+
+- [x] Hourly worker out-of-domain handling (2026-12-25, branch `fix/hourly-worker-ood-outcome`, merged to local `main`): live `out_of_range`/`no_rain` model outcomes are recorded as `status: "unknown"` predictions instead of failing the whole run; Open-Meteo hourly window now starts at the current UTC hour.
+
 ## Cut order if behind schedule
 
 1. F5: replace map click with manual latitude/longitude inputs.

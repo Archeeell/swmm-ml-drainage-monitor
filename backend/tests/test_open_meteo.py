@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -228,3 +228,99 @@ def test_validates_coordinates_before_calling_the_api(lat: float, lng: float) ->
 def test_requires_at_least_one_attempt() -> None:
     with pytest.raises(ValueError, match="max_attempts"):
         OpenMeteoClient(max_attempts=0)
+
+
+def _hourly_payload(
+    *,
+    count: int = 48,
+    start: datetime = datetime(2026, 12, 13, tzinfo=UTC),
+) -> dict[str, Any]:
+    return {
+        "latitude": -8.681898,
+        "longitude": 115.193794,
+        "utc_offset_seconds": 0,
+        "hourly_units": {"time": "iso8601", "precipitation": "mm"},
+        "hourly": {
+            "time": [
+                (start + timedelta(hours=index)).strftime("%Y-%m-%dT%H:%M")
+                for index in range(count)
+            ],
+            "precipitation": [float(index) for index in range(count)],
+        },
+    }
+
+
+def test_hourly_fetch_slices_24h_from_the_current_utc_hour() -> None:
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(200, json=_hourly_payload())
+
+    client = _client(
+        handler,
+        now=lambda: datetime(2026, 12, 13, 6, 20, tzinfo=UTC),
+    )
+    series = client.fetch_hourly_rainfall(-8.65, 115.216)
+
+    assert len(series.hourly_mm_h) == 24
+    assert series.hourly_mm_h[0] == pytest.approx(6.0)
+    assert series.hourly_mm_h[-1] == pytest.approx(29.0)
+    assert series.observed_at == datetime(2026, 12, 13, 6, 0, tzinfo=UTC)
+    assert series.latitude == pytest.approx(-8.681898)
+    assert series.longitude == pytest.approx(115.193794)
+    assert series.source == "open-meteo"
+
+    assert len(requests) == 1
+    params = requests[0].url.params
+    assert params["hourly"] == "precipitation"
+    assert params["timezone"] == "UTC"
+    assert params["precipitation_unit"] == "mm"
+    assert params["forecast_days"] == "2"
+
+
+def test_hourly_fetch_rejects_a_window_shorter_than_requested() -> None:
+    client = _client(
+        lambda request: httpx.Response(200, json=_hourly_payload(count=24)),
+        now=lambda: datetime(2026, 12, 13, 23, 5, tzinfo=UTC),
+    )
+
+    with pytest.raises(OpenMeteoResponseError, match="need 24"):
+        client.fetch_hourly_rainfall(-8.65, 115.216)
+
+
+def test_hourly_fetch_rejects_a_series_that_ends_before_the_current_hour() -> None:
+    client = _client(
+        lambda request: httpx.Response(200, json=_hourly_payload(count=6)),
+        now=lambda: datetime(2026, 12, 13, 12, 0, tzinfo=UTC),
+    )
+
+    with pytest.raises(OpenMeteoResponseError, match="no hour at or after"):
+        client.fetch_hourly_rainfall(-8.65, 115.216)
+
+
+@pytest.mark.parametrize("bad_value", [-0.1, None])
+def test_hourly_fetch_rejects_invalid_precipitation_values(
+    bad_value: float | None,
+) -> None:
+    payload = _hourly_payload()
+    payload["hourly"]["precipitation"][8] = bad_value
+    client = _client(
+        lambda request: httpx.Response(200, json=payload),
+        now=lambda: datetime(2026, 12, 13, 6, 0, tzinfo=UTC),
+    )
+
+    with pytest.raises(OpenMeteoResponseError, match="invalid hourly precipitation"):
+        client.fetch_hourly_rainfall(-8.65, 115.216)
+
+
+def test_hourly_fetch_rejects_a_non_mm_precipitation_unit() -> None:
+    payload = _hourly_payload()
+    payload["hourly_units"]["precipitation"] = "inch"
+    client = _client(
+        lambda request: httpx.Response(200, json=payload),
+        now=lambda: datetime(2026, 12, 13, 6, 0, tzinfo=UTC),
+    )
+
+    with pytest.raises(OpenMeteoResponseError, match="'inch'"):
+        client.fetch_hourly_rainfall(-8.65, 115.216)

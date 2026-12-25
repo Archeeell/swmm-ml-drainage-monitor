@@ -1,12 +1,16 @@
-"""Open-Meteo client for per-point current rainfall.
+"""Open-Meteo client for per-point rainfall.
 
-The worker needs one value per point: the current rainfall intensity in mm/h,
-because that is the dynamic model input (`shared/params.schema.json`).
-
-Open-Meteo's `current.precipitation` is the precipitation sum over the reported
-interval (typically 900 s = 15 min), not an hourly rate. It is converted with
+For the stub/summary schema the worker needs one value per point: the current
+rainfall intensity in mm/h. Open-Meteo's `current.precipitation` is the
+precipitation sum over the reported interval (typically 900 s = 15 min), not an
+hourly rate, so it is converted with
 
     mm/h = precipitation_mm * 3600 / interval_seconds
+
+For the multi-site v5.2 model the worker needs a rolling hourly series: the
+`hourly.precipitation` values starting at the current UTC hour (24 values).
+`observed_at` is the start of that window, so each worker run records a new
+reading timestamp.
 
 Malformed responses raise `OpenMeteoResponseError`; they never turn into a
 made-up rainfall value. Transient failures (network errors, HTTP 429, HTTP 5xx)
@@ -103,7 +107,7 @@ class _OpenMeteoHourlyResponse(BaseModel):
 
 @dataclass(frozen=True)
 class HourlyRainfallSeries:
-    """24-hour precipitation series (mm/h) for the multi-site v5.2 model."""
+    """Hourly precipitation series (mm/h) starting at `observed_at` (current UTC hour)."""
 
     hourly_mm_h: tuple[float, ...]
     observed_at: datetime
@@ -166,6 +170,7 @@ class OpenMeteoClient:
         max_backoff_seconds: float = MAX_BACKOFF_SECONDS,
         client: httpx.Client | None = None,
         sleep: Callable[[float], None] = time.sleep,
+        now: Callable[[], datetime] | None = None,
     ) -> None:
         if max_attempts < 1:
             raise ValueError("max_attempts must be at least 1")
@@ -180,6 +185,7 @@ class OpenMeteoClient:
         self._backoff_seconds = backoff_seconds
         self._max_backoff_seconds = max_backoff_seconds
         self._sleep = sleep
+        self._now = now if now is not None else lambda: datetime.now(UTC)
         self._owns_client = client is None
         self._client = client if client is not None else httpx.Client(timeout=timeout)
 
@@ -244,7 +250,9 @@ class OpenMeteoClient:
         *,
         hours: int = 24,
     ) -> HourlyRainfallSeries:
-        """Fetch hourly precipitation (mm/h) for the multi-site v5.2 model."""
+        """Fetch the hourly precipitation window starting at the current UTC hour."""
+        if hours < 1:
+            raise ValueError("hours must be at least 1")
         self._validate_coordinates(lat, lng)
         params = {
             "latitude": lat,
@@ -267,7 +275,13 @@ class OpenMeteoClient:
                 last_error = OpenMeteoRequestError(f"network error: {exc}")
             else:
                 if response.status_code == 200:
-                    return self._parse_hourly_payload(response, lat, lng, hours=hours)
+                    return self._parse_hourly_payload(
+                        response,
+                        lat,
+                        lng,
+                        hours=hours,
+                        now=self._now(),
+                    )
                 reason = self._error_reason(response)
                 if response.status_code not in _RETRYABLE_STATUS_CODES:
                     raise OpenMeteoResponseError(
@@ -365,6 +379,7 @@ class OpenMeteoClient:
         lng: float,
         *,
         hours: int = 24,
+        now: datetime | None = None,
     ) -> HourlyRainfallSeries:
         try:
             payload: Any = response.json()
@@ -393,35 +408,65 @@ class OpenMeteoClient:
                 f"mismatched Open-Meteo hourly lengths for ({lat}, {lng})"
             )
 
-        raw_vals = data.hourly.precipitation[:hours]
+        times = [
+            self._parse_hourly_time(raw_time, data.utc_offset_seconds, lat, lng)
+            for raw_time in data.hourly.time
+        ]
+        reference = now if now is not None else self._now()
+        if reference.tzinfo is None:
+            current_hour = reference.replace(tzinfo=UTC)
+        else:
+            current_hour = reference.astimezone(UTC)
+        current_hour = current_hour.replace(minute=0, second=0, microsecond=0)
+
+        start_idx = next(
+            (index for index, moment in enumerate(times) if moment >= current_hour),
+            None,
+        )
+        if start_idx is None:
+            raise OpenMeteoResponseError(
+                f"Open-Meteo hourly response for ({lat}, {lng}) has no hour at or "
+                f"after {current_hour.isoformat()}"
+            )
+        end_idx = start_idx + hours
+        if end_idx > len(data.hourly.precipitation):
+            available = len(data.hourly.precipitation) - start_idx
+            raise OpenMeteoResponseError(
+                f"Open-Meteo hourly response for ({lat}, {lng}) has only {available} "
+                f"hour(s) from {times[start_idx].isoformat()}; need {hours}"
+            )
+
         cleaned: list[float] = []
-        for val in raw_vals:
+        for val in data.hourly.precipitation[start_idx:end_idx]:
             if val is None or not math.isfinite(val) or val < 0.0:
                 raise OpenMeteoResponseError(
                     f"invalid hourly precipitation value for ({lat}, {lng}): {val!r}"
                 )
             cleaned.append(round(float(val), 6))
 
-        try:
-            raw_time = datetime.fromisoformat(data.hourly.time[0])
-        except ValueError as exc:
-            raise OpenMeteoResponseError(
-                f"invalid Open-Meteo hourly timestamp: {data.hourly.time[0]!r}"
-            ) from exc
-
-        if raw_time.tzinfo is None:
-            observed_at = (raw_time - timedelta(seconds=data.utc_offset_seconds)).replace(
-                tzinfo=UTC
-            )
-        else:
-            observed_at = raw_time.astimezone(UTC)
-
         return HourlyRainfallSeries(
             hourly_mm_h=tuple(cleaned),
-            observed_at=observed_at,
+            observed_at=times[start_idx],
             latitude=data.latitude,
             longitude=data.longitude,
         )
+
+    @staticmethod
+    def _parse_hourly_time(
+        raw_time: str,
+        utc_offset_seconds: int,
+        lat: float,
+        lng: float,
+    ) -> datetime:
+        try:
+            parsed = datetime.fromisoformat(raw_time)
+        except ValueError as exc:
+            raise OpenMeteoResponseError(
+                f"invalid Open-Meteo hourly timestamp for ({lat}, {lng}): {raw_time!r}"
+            ) from exc
+        if parsed.tzinfo is None:
+            return (parsed - timedelta(seconds=utc_offset_seconds)).replace(tzinfo=UTC)
+        return parsed.astimezone(UTC)
 
     @staticmethod
     def _parse_observed_at(data: _OpenMeteoResponse) -> datetime:

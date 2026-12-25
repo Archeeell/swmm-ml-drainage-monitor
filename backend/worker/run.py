@@ -9,8 +9,13 @@ For every active point the worker:
 5. atomically writes `points/{id}.latest` and a new reading,
 6. finally writes `meta/system`.
 
-Rainfall above the model's training range is not extrapolated: that point is
-reported as failed and left untouched, never filled with a made-up value.
+Rainfall above the model's training range is not extrapolated. When the v5.2
+model reports `prediction_state` `out_of_range` or `no_rain` for live weather,
+that is recorded as a valid outcome (`status: unknown`, overflow 0, with the
+rain summary / out-of-range features) instead of a failed point. Only real
+failures (Open-Meteo errors, invalid parameters, invalid predictor output)
+leave a point untouched and count as failed. A failed point is never filled
+with a made-up value.
 
 Local run (PowerShell, repo root, backend venv active). `backend/.env` is
 loaded automatically, including `GOOGLE_APPLICATION_CREDENTIALS`:
@@ -103,6 +108,7 @@ class PointOutcome:
     rainfall_intensity: float | None = None
     overflow_rate_m3s: float | None = None
     observed_at: datetime | None = None
+    prediction_state: PredictionState | None = None
     error: str | None = None
 
     @property
@@ -210,19 +216,12 @@ def _predict_point(
             overflow_rate_m3s=rate_raw,
             status=status_from_rate(rate_raw, thresholds),
         )
-    if site_pred.prediction_state == "out_of_range":
-        summary = ", ".join(
-            f"{item.junction_id or 'site'}.{item.feature}={item.value}"
-            for item in site_pred.out_of_range_features[:3]
-        )
-        raise RainfallOutOfRangeError(
-            f"model input outside training domain ({summary}); not extrapolated"
-        )
-
     rate = float(site_pred.overflow_rate_m3s)
     if not math.isfinite(rate) or rate < 0:
         raise ValueError(f"predictor returned an invalid overflow rate: {rate!r}")
 
+    # `out_of_range`/`no_rain` are explicit model states (status "unknown",
+    # overflow 0, never labelled safe); they are recorded, not extrapolated.
     return Prediction(
         status=site_pred.status,
         rainfall_intensity=rainfall,
@@ -302,12 +301,13 @@ def run_worker(
             )
         else:
             logger.info(
-                "point %s (%s): rain=%.3f mm/h overflow=%.6f m3/s status=%s",
+                "point %s (%s): rain=%.3f mm/h overflow=%.6f m3/s status=%s state=%s",
                 point.id,
                 point.name,
                 prediction.rainfall_intensity,
                 prediction.overflow_rate_m3s,
                 prediction.status,
+                prediction.prediction_state,
             )
             outcomes.append(
                 PointOutcome(
@@ -317,6 +317,7 @@ def run_worker(
                     rainfall_intensity=prediction.rainfall_intensity,
                     overflow_rate_m3s=prediction.overflow_rate_m3s,
                     observed_at=prediction.observed_at,
+                    prediction_state=prediction.prediction_state,
                 )
             )
 
@@ -381,11 +382,16 @@ def _print_report(report: RunReport) -> None:
     )
     for outcome in report.outcomes:
         if outcome.ok:
+            state = (
+                f", state={outcome.prediction_state}"
+                if outcome.prediction_state not in (None, "ok")
+                else ""
+            )
             print(
                 f"  ok   {outcome.point_id} {outcome.name}: "
                 f"rain={outcome.rainfall_intensity} mm/h, "
                 f"overflow={outcome.overflow_rate_m3s} m3/s, "
-                f"status={outcome.status}"
+                f"status={outcome.status}{state}"
             )
         else:
             print(f"  fail {outcome.point_id} {outcome.name}: {outcome.error}")
