@@ -2,10 +2,21 @@
 
 Handoff file between agent sessions. **Overwrite the "Current state" sections at the end of every session.** Keep it short.
 
-Last updated: 2026-12-22 22:10 WITA by: OpenCode Agent
+Last updated: 2026-12-25 18:55 WITA by: OpenCode Agent
 
 ## Current milestone
-Report window (`R-01`–`R-04`). Feature freeze `v1.0-freeze` tagged at `b835e20`. **R-01 complete: Civil `full_ratio` threshold implemented, v5.2 model deployed, 4 Pemogan demo points in production. R-02 complete: 16 production screenshots (ID/EN, desktop/mobile) recaptured with the 4 Pemogan demo points live in Firestore. R-03 complete: demo badge verified visible in all 22 live screen states (desktop/mobile, ID/EN, 0 errors) and in all 16 R-02 screenshots; all 4 points are `is_demo: true`, `is_stub: true`. R-04 complete: submission checklist prepared, production verified 22/22 passed.** All report-window tasks complete. System ready for submission.
+Report window (`R-01`–`R-04`). Feature freeze `v1.0-freeze` tagged at `b835e20`. **R-01 complete: Civil `full_ratio` threshold implemented, v5.2 model deployed, 4 Pemogan demo points in production. R-02 complete: 16 production screenshots (ID/EN, desktop/mobile) recaptured with the 4 Pemogan demo points live in Firestore. R-03 complete: demo badge verified visible in all 22 live screen states (desktop/mobile, ID/EN, 0 errors) and in all 16 R-02 screenshots; all 4 points are `is_demo: true`, `is_stub: true`. R-04 complete: submission checklist prepared, production verified 22/22 passed.** All report-window tasks complete. Post-freeze fix (2026-12-25): hourly worker OOD handling fixed on branch `fix/hourly-worker-ood-outcome`, awaiting user approval to merge to `main`.
+
+## Fix hourly worker failures on out-of-domain live rainfall (2026-12-25, branch `fix/hourly-worker-ood-outcome`)
+- **Root cause**: GitHub Actions "Hourly worker" on `main` (`de52bbc`) failed 4/4 points with `RainfallOutOfRangeError: model input outside training domain (...)`. Live Open-Meteo rainfall features routinely fall outside the v5.2 training domain (e.g. `durasi_hujan_jam=4.0` vs trained `6.0`, `posisi_puncak_hujan_norm=0.0`, `koef_var_intensitas_hujan=1.151` vs max `1.0425`). The worker treated `prediction_state="out_of_range"` as a point error, so all points failed and the run exited 1. Last successful run: `2026-12-24T10:07Z` (`rain=1.0`).
+- **Fix (no extrapolation, no clamping)**:
+  - `backend/worker/run.py`: `out_of_range` / `no_rain` model results are now recorded as valid outcomes (`status: "unknown"`, `overflow_rate_m3s: 0`, `prediction_state`, `rain_summary`, `out_of_range_features`) instead of raising. The point is written atomically (`latest` + reading) and counted as succeeded. Real failures (Open-Meteo errors, invalid params, invalid predictor output) still leave the point untouched and drive `partial`/`error`/exit 1. Logs and CLI output include `state=out_of_range|no_rain`.
+  - `backend/worker/open_meteo.py`: `fetch_hourly_rainfall` now slices the 24 hourly values starting at the current UTC hour (matching the notebook live monitoring loop) and sets `observed_at` to that hour, instead of taking `precipitation[:24]` from 00:00 UTC (which stamped every reading of a UTC day with 00:00 UTC). Payloads with fewer than 24 hours from the current hour are rejected.
+  - Tests: `backend/tests/test_worker.py` (out_of_range, no_rain, mixed partial, real v5.2 bundle short-rain integration) and `backend/tests/test_open_meteo.py` (hourly window/unit/value validation).
+  - Contracts/docs: `docs/DATA-MODEL.md` (reading `t`, OOD/no_rain outcome, `worker_status` meaning), `docs/DEPLOY-WORKER.md`, `docs/ROADMAP.md`.
+- **Verification**: backend gates in `backend/` clean (`ruff check .`) and `pytest` **146 passed** (repo-root `ruff check .` still flags pre-existing issues in read-only `ml/` and `.agents/`, untouched); live Open-Meteo + real v5.2 dry run with the 4 Pemogan demo points in an in-memory store (no Firestore writes) returned `worker status: ok`, all 4 `out_of_range`/`unknown`, `observed_at=2026-12-25T10:00:00Z`, `rain=4.8 mm/h`, with only `koef_var_intensitas_hujan=1.151` outside training range. Local Firestore `--dry-run` could not run because this machine has no ADC/`backend/.env` credentials; confirm in GitHub Actions after merge.
+- **Not changed**: `ml/`, `data/`, `web/`. Branch not merged or pushed to `main` yet (awaiting user approval). After merge, trigger `gh workflow run worker.yml` to verify a green run.
+
 
 ## R-04 Submission Preparation (2026-12-22, no branch - direct to main)
 - Created comprehensive **`docs/SUBMISSION-CHECKLIST.md`** covering all KTI competition deliverables:

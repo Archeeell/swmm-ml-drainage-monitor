@@ -67,7 +67,7 @@ Use the dry-run option without writing:
 gh workflow run worker.yml --repo Archeeell/swmm-ml-drainage-monitor -f dry_run=true
 ```
 
-After a live run, check the logs for `worker status: ok (N/N point(s) ok)` and confirm in Firestore that `meta/system.last_worker_run` updated and `worker_status` is `ok` (or `partial` if some points are out of range of the model training domain).
+After a live run, check the logs for `worker status: ok (N/N point(s) ok)` and confirm in Firestore that `meta/system.last_worker_run` updated and `worker_status` is `ok`. A point whose live rainfall is outside the v5.2 training domain or has no rain event still succeeds as `status: "unknown"` with `prediction_state: "out_of_range"` or `"no_rain"` (never extrapolated); `worker_status` is only `partial`/`error` when a point actually errored (for example an Open-Meteo outage).
 
 ## Swapping the model (R-01)
 

@@ -118,10 +118,11 @@ For legacy `overflow_rate_m3s` configs, `status_from_rate()` remains available i
 
 Query for charts: `orderBy("t", "desc")` with a time range and limit. Needs a single-field index on `t` (automatic).
 
-- `t` is the Open-Meteo observation time; `latest.updated_at` is the worker run time.
+- `t` is the start of the Open-Meteo hourly forecast window (the current UTC hour when the worker fetched it); `latest.updated_at` is the worker run time.
 - The worker writes `latest` and the new reading in one atomic batch, so the UI never sees a latest value without its reading.
-- `source: "live"` marks a scheduled worker reading; `source: "add_point"` marks the immediate first reading written by `POST /points`.
-- If rainfall is outside the model training range, the worker does **not** extrapolate: that point is left untouched and counted as a failed point in the run.
+- `source: "live"` marks a scheduled worker reading; `source: "add_point"` marks the immediate first reading written by `POST /points`. Readings written by the v5.2 model also carry `prediction_state` (`ok | no_rain | out_of_range`).
+- If live rainfall features fall outside the model training domain, or no rain event is detected, the model is not evaluated (never extrapolated). The worker still writes `latest` and a reading with `status: "unknown"`, `overflow_rate_m3s: 0`, and `prediction_state: "out_of_range"` (plus `rain_summary` and `out_of_range_features`) or `"no_rain"` (plus `rain_summary`). This is a valid outcome, not a failed point, and is never labelled `safe`.
+- A failed point (Open-Meteo error, invalid parameters, invalid predictor output) is left untouched so its previous `latest` remains and counts as a failed point in the run.
 
 ### `meta/system`
 
@@ -134,7 +135,7 @@ Query for charts: `orderBy("t", "desc")` with a time range and limit. Needs a si
 }
 ```
 
-`worker_status` is `ok` (every point succeeded), `partial` (some failed), or `error` (every point failed). A failed point keeps its previous `latest`; the UI then shows the data as stale.
+`worker_status` is `ok` (every point produced a valid outcome, including `unknown` with `prediction_state` `no_rain` or `out_of_range`), `partial` (some points errored), or `error` (every point errored). A failed point keeps its previous `latest`; the UI then shows the data as stale.
 
 ## 5. Security rules (baseline)
 
