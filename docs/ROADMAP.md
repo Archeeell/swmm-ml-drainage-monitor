@@ -78,7 +78,7 @@ Today is the start: **2026-12-07**. Deadline: **2026-12-21**. Feature freeze: **
 
 ## Post-freeze fixes
 
-- [x] Hourly worker out-of-domain handling (2026-12-25, branch `fix/hourly-worker-ood-outcome`, not yet merged to `main`): live `out_of_range`/`no_rain` model outcomes are recorded as `status: "unknown"` predictions instead of failing the whole run; Open-Meteo hourly window now starts at the current UTC hour.
+- [x] Hourly worker out-of-domain handling (2026-12-25, branch `fix/hourly-worker-ood-outcome`, merged to local `main`): live `out_of_range`/`no_rain` model outcomes are recorded as `status: "unknown"` predictions instead of failing the whole run; Open-Meteo hourly window now starts at the current UTC hour.
 
 ## Cut order if behind schedule
 
